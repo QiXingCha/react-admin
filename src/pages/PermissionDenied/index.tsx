@@ -1,9 +1,9 @@
 import { Button, Result } from "antd";
-import { useNavigate } from "react-router";
+import { useRouteNavigate } from "@/hooks/useRouteNavigate";
 import styles from "./PermissionDenied.module.css";
 
 function PermissionDenied() {
-  const navigate = useNavigate();
+  const navigate = useRouteNavigate();
 
   return (
     <div className={styles.container}>

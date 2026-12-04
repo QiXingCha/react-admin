@@ -1,197 +1,208 @@
-import { Card, Row, Col, Statistic, Table, Tag, Progress } from "antd";
+import { useState, type CSSProperties } from "react";
+import { Button, Segmented } from "antd";
 import {
-  UserOutlined,
-  ShoppingCartOutlined,
-  DollarOutlined,
-  RiseOutlined,
-  AreaChartOutlined,
+  ArrowRightOutlined,
+  BgColorsOutlined,
+  CheckCircleOutlined,
+  PictureOutlined,
+  TeamOutlined,
 } from "@ant-design/icons";
-import type { ColumnsType } from "antd/es/table";
+import useAuth from "@/hooks/useAuth";
+import { useRouteNavigate } from "@/hooks/useRouteNavigate";
+import { accessPolicies, canAccess } from "@/routes/permission";
+import { usePinOverview } from "@/features/pin/api";
+import { ProjectDrawer } from "@/features/pin/ProjectDrawer";
+import { ProjectTable } from "@/features/pin/ProjectTable";
+import { PinLoadState } from "@/features/pin/PinLoadState";
+import { pinDate, pinNumber, projectStatuses, type PinOverview, type PinProject, type ProjectStatus } from "@/features/pin/model";
+import shared from "@/features/pin/pin.module.css";
 import styles from "./Dashboard.module.css";
 
-interface DataType {
-  key: string;
-  name: string;
-  status: "active" | "pending" | "inactive";
-  revenue: number;
-  lastActive: string;
+const periods = [
+  { label: "近 7 天", value: 7 },
+  { label: "近 14 天", value: 14 },
+];
+
+function ActivityChart({ activity }: { activity: PinOverview["activity"] }) {
+  const [period, setPeriod] = useState(7);
+  const [activeDate, setActiveDate] = useState<string>();
+  const days = activity.slice(-period);
+  const peak = Math.max(4, ...days.map(({ updated }) => updated));
+  const step = Math.ceil(peak / 4);
+  const max = step * 4;
+  const ticks = [max, max - step, max - 2 * step, step, 0];
+  const active = days.find(({ date }) => date === activeDate) ?? days.at(-1);
+
+  return (
+    <section className={shared.panel} aria-labelledby="pin-activity-title">
+      <header className={shared.panelHeader}>
+        <div>
+          <h2 id="pin-activity-title">作品更新趋势</h2>
+          <p>按最近更新日期统计作品数量</p>
+        </div>
+        <Segmented aria-label="作品更新趋势时间范围" value={period} options={periods} onChange={setPeriod} />
+      </header>
+      <div className={styles.activity}>
+        <div className={styles.chartReading}>
+          <span><i aria-hidden="true" /> 更新作品</span>
+          {active && <span>{active.date.slice(5).replace("-", "/")} <strong>{active.updated} 件</strong></span>}
+        </div>
+        <div className={styles.chart}>
+          <div className={styles.axis} aria-hidden="true">
+            {ticks.map((tick) => <span key={tick}>{tick}</span>)}
+          </div>
+          <div className={styles.columns} data-wide={period === 14 || undefined}>
+            <div className={styles.gridLines} aria-hidden="true">{ticks.map((tick) => <span key={tick} />)}</div>
+            {days.map(({ date, updated }) => (
+              <div className={styles.chartColumn} key={date}>
+                <button
+                  type="button"
+                  className={styles.barHit}
+                  aria-label={`${date} 更新 ${updated} 件作品`}
+                  data-active={active?.date === date || undefined}
+                  onFocus={() => setActiveDate(date)}
+                  onPointerEnter={() => setActiveDate(date)}
+                  onClick={() => setActiveDate(date)}
+                >
+                  <span className={styles.bar} style={{ "--bar-height": `${updated / max * 100}%` } as CSSProperties} />
+                </button>
+                <span className={styles.dateLabel} aria-hidden="true">{date.slice(5).replace("-", "/")}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 }
 
-const recentOrders: DataType[] = [
-  {
-    key: "1",
-    name: "张三",
-    status: "active",
-    revenue: 12800,
-    lastActive: "2026-05-07 10:30",
-  },
-  {
-    key: "2",
-    name: "李四",
-    status: "pending",
-    revenue: 5600,
-    lastActive: "2026-05-07 09:15",
-  },
-  {
-    key: "3",
-    name: "王五",
-    status: "inactive",
-    revenue: 3200,
-    lastActive: "2026-05-06 18:45",
-  },
-  {
-    key: "4",
-    name: "赵六",
-    status: "active",
-    revenue: 18900,
-    lastActive: "2026-05-07 11:20",
-  },
-];
+const statusOrder: ProjectStatus[] = ["complete", "active", "pending"];
 
-const statusMap = {
-  active: { color: "green", text: "活跃" },
-  pending: { color: "orange", text: "待处理" },
-  inactive: { color: "default", text: "不活跃" },
-};
+function CompletionChart({ counts, total }: { counts: PinOverview["statusCounts"]; total: number }) {
+  const navigate = useRouteNavigate();
+  let offset = 0;
+  const stops = statusOrder.map((status) => {
+    const start = offset;
+    offset += counts[status] / (total || 1) * 100;
+    return `${projectStatuses[status].color} ${start}% ${offset}%`;
+  }).join(", ");
 
-const columns: ColumnsType<DataType> = [
-  {
-    title: "用户",
-    dataIndex: "name",
-    key: "name",
-  },
-  {
-    title: "状态",
-    dataIndex: "status",
-    key: "status",
-    render: (status: "active" | "pending" | "inactive") => (
-      <Tag color={statusMap[status].color}>{statusMap[status].text}</Tag>
-    ),
-  },
-  {
-    title: "收益",
-    dataIndex: "revenue",
-    key: "revenue",
-    render: (val: number) => `¥${val.toLocaleString()}`,
-  },
-  {
-    title: "最近活跃",
-    dataIndex: "lastActive",
-    key: "lastActive",
-  },
-];
+  return (
+    <section className={shared.panel} aria-labelledby="pin-progress-title">
+      <header className={shared.panelHeader}>
+        <div>
+          <h2 id="pin-progress-title">跟拼状态</h2>
+          <p>全部已同步作品</p>
+        </div>
+      </header>
+      <div className={styles.completion}>
+        <div className={styles.ring} style={{ background: total ? `conic-gradient(${stops})` : "var(--color-border-secondary)" }}>
+          <div className={styles.ringCenter}>
+            <strong>{pinNumber.format(total)}</strong>
+            <span>全部作品</span>
+          </div>
+        </div>
+        <ul className={styles.legend}>
+          {statusOrder.map((status) => (
+            <li key={status}>
+              <button type="button" onClick={() => navigate(`/projects?status=${status}`)}>
+                <i aria-hidden="true" style={{ backgroundColor: projectStatuses[status].color }} />
+                {projectStatuses[status].label}
+                <strong>{pinNumber.format(counts[status])}</strong>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function OverviewData({ data }: { data: PinOverview }) {
+  const { statusCounts, projectCount, memberCount, activity, recentProjects } = data;
+  const [selected, setSelected] = useState<PinProject | null>(null);
+  const navigate = useRouteNavigate();
+  const completionRate = projectCount ? Math.round(statusCounts.complete / projectCount * 100) : 0;
+  const cards = [
+    { label: "豆伴用户", value: memberCount, note: "已注册账号", icon: <TeamOutlined />, style: "peach", path: "/members" },
+    { label: "同步作品", value: projectCount, note: `${statusCounts.active} 件进行中`, icon: <PictureOutlined />, style: "gold", path: "/projects" },
+    { label: "已完成跟拼", value: statusCounts.complete, note: `跟拼完成率 ${completionRate}%`, icon: <CheckCircleOutlined />, style: "green", path: "/projects?status=complete" },
+  ];
+
+  return (
+    <>
+      <div className={styles.metrics}>
+        {cards.map(({ label, value, note, icon, style, path }) => (
+          <button type="button" className={styles.metric} key={label} onClick={() => navigate(path)}>
+            <span className={styles.metricTop}>
+              <span className={styles.metricIcon} data-tone={style} aria-hidden="true">{icon}</span>
+              {label}
+              <ArrowRightOutlined className={styles.metricArrow} aria-hidden="true" />
+            </span>
+            <strong>{pinNumber.format(value)}</strong>
+            <span className={styles.metricNote}>{note}</span>
+          </button>
+        ))}
+      </div>
+      <div className={styles.chartGrid}>
+        <ActivityChart activity={activity} />
+        <CompletionChart counts={statusCounts} total={projectCount} />
+      </div>
+      <section className={shared.panel} aria-labelledby="pin-recent-title">
+        <header className={shared.panelHeader}>
+          <div>
+            <h2 id="pin-recent-title">最近更新的作品</h2>
+            <p>按最近更新时间排序</p>
+          </div>
+          <Button type="link" icon={<ArrowRightOutlined />} iconPlacement="end" onClick={() => navigate("/projects")}>查看作品库</Button>
+        </header>
+        <ProjectTable projects={recentProjects} onOpen={setSelected} />
+      </section>
+      {selected && <ProjectDrawer project={selected} onClose={() => setSelected(null)} onUpdate={setSelected} />}
+    </>
+  );
+}
 
 function Dashboard() {
-  console.log("11");
+  const [today] = useState(() => pinDate.format(Date.now()));
+  const { user } = useAuth();
+  const canViewOverview = canAccess(user, accessPolicies.pinOverview);
+  const canViewProjects = canAccess(user, accessPolicies.pinProjectView);
+  const navigate = useRouteNavigate();
+  const { data, error, mutate } = usePinOverview(canViewOverview);
+
   return (
-    <div className={styles.dashboard}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>数据概览</h1>
-        <p className={styles.subtitle}>欢迎使用后台管理系统</p>
-      </div>
-
-      <Row gutter={[16, 16]} className={styles.stats}>
-        <Col xs={24} sm={12} lg={6}>
-          <Card className={styles.statCard}>
-            <Statistic
-              title="总用户数"
-              value={12580}
-              prefix={<UserOutlined />}
-              suffix={
-                <span className={styles.suffix}>
-                  <RiseOutlined /> 12%
-                </span>
-              }
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card className={styles.statCard}>
-            <Statistic
-              title="今日订单"
-              value={328}
-              prefix={<ShoppingCartOutlined />}
-              suffix={
-                <span className={styles.suffix}>
-                  <RiseOutlined /> 8%
-                </span>
-              }
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card className={styles.statCard}>
-            <Statistic
-              title="总收入"
-              value={`¥${(892400).toLocaleString()}`}
-              prefix={<DollarOutlined />}
-              suffix={
-                <span className={styles.suffix}>
-                  <RiseOutlined /> 23%
-                </span>
-              }
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card className={styles.statCard}>
-            <Statistic
-              title="转化率"
-              value={68}
-              prefix={<AreaChartOutlined />}
-              suffix={
-                <span className={styles.suffix}>
-                  <RiseOutlined /> 5%
-                </span>
-              }
-              formatter={(value) => `${value}%`}
-            />
-          </Card>
-        </Col>
-      </Row>
-
-      <Row gutter={[16, 16]}>
-        <Col xs={24} lg={16}>
-          <Card
-            title="最近订单"
-            extra={<a href="/orders">查看全部</a>}
-            className={styles.tableCard}
+    <section className={shared.page}>
+      <header className={shared.pageHeader}>
+        <div>
+          <h1>运营概览</h1>
+          <p>查看豆伴作品同步情况与跟拼进度。</p>
+        </div>
+        <time className={styles.today}>{today}</time>
+      </header>
+      <section className={styles.hero}>
+        <div className={styles.heroContent}>
+          <h2>豆伴运营工作台</h2>
+          <p>{canViewOverview ? "在这里查看移动端作品与用户，快速查找拼豆参考色。" : "快速查找拼豆参考色。"}</p>
+          <Button
+            type="primary"
+            size="large"
+            icon={canViewProjects ? <ArrowRightOutlined /> : <BgColorsOutlined />}
+            iconPlacement="end"
+            onClick={() => navigate(canViewProjects ? "/projects" : "/colors")}
           >
-            <Table
-              columns={columns}
-              dataSource={recentOrders}
-              pagination={false}
-              size="middle"
-            />
-          </Card>
-        </Col>
-        <Col xs={24} lg={8}>
-          <Card title="销售目标" className={styles.targetCard}>
-            <div className={styles.targetItem}>
-              <div className={styles.targetHeader}>
-                <span>月度目标</span>
-                <span>78%</span>
-              </div>
-              <Progress percent={78} strokeColor="#1677ff" />
-            </div>
-            <div className={styles.targetItem}>
-              <div className={styles.targetHeader}>
-                <span>季度目标</span>
-                <span>45%</span>
-              </div>
-              <Progress percent={45} strokeColor="#52c41a" />
-            </div>
-            <div className={styles.targetItem}>
-              <div className={styles.targetHeader}>
-                <span>年度目标</span>
-                <span>32%</span>
-              </div>
-              <Progress percent={32} strokeColor="#faad14" />
-            </div>
-          </Card>
-        </Col>
-      </Row>
-    </div>
+            {canViewProjects ? "打开作品库" : "打开 MARD 色卡"}
+          </Button>
+        </div>
+        <div className={styles.heroArt} aria-hidden="true">
+          <div className={styles.heroBoard} />
+          <img className={styles.heart} src="/pin/heart.png" alt="" />
+          <img className={styles.cat} src="/pin/cat.png" alt="" />
+          <img className={styles.strawberry} src="/pin/strawberry.png" alt="" />
+        </div>
+      </section>
+      {canViewOverview && (data ? <OverviewData data={data} /> : <PinLoadState error={error} onRetry={() => void mutate()} />)}
+    </section>
   );
 }
 

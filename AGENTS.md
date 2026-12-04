@@ -19,20 +19,14 @@ pnpm preview  # 预览生产构建
 
 ### 路由系统
 
-路由分为两组：
-
-- **constantRoutes**（`src/routes/routes.tsx`）— 静态路由，始终注册：`/login`、AppLayout 外壳、`/403`、`*`（NotFound）
-- **asyncRoutes**（`src/routes/routes.tsx`）— 动态路由，根据用户角色在运行时过滤：Dashboard、UserManagement、RoleManagement、SystemSettings
-
-**路由注入模式**：`authStore`（Zustand）根据用户角色过滤 `asyncRoutes`，然后将可访问的路由作为 `children` 注入到 `AppLayout` 路由下。AppLayout 组件通过 prop 接收所有路由并从中渲染侧边栏菜单。
+`appRoutes`（`src/routes/routes.tsx`）集中注册完整路由树。React Router 先匹配 URL，`AuthGuard` 再通过 `canAccess()` 判断访问权限。`AppLayout` 接收 `filterAccessibleRoutes()` 派生的可访问路由，用于菜单和标签页。
 
 ### 认证流程
 
-1. `authStore` 初始化时从 `localStorage` 读取已存储的认证信息
-2. `login()` 将 `{ token, user }` 存入 localStorage
-3. `logout()` 清除存储、重置会话，并调用 `tabsStore.resetTabs()`
-4. `hasRole(roles)` 检查用户是否拥有指定角色（任意一个即可）
-5. `filterRoutesByRoles()`（`src/routes/permission.ts`）递归过滤路由树
+1. `authStore` 读取本地 token，路由入口调用 `/api/me` 校验会话并加载权限。
+2. `login()` 持久化 `{ token, user }`，登录后恢复原目标地址。
+3. 登出或当前会话收到 401 时重置认证状态、标签页和 SWR 缓存。
+4. `canAccess()` 优先检查权限码，对尚未返回权限码的认证服务兼容角色规则。
 
 ### 标签页持久化
 
@@ -48,12 +42,11 @@ pnpm preview  # 预览生产构建
 | 文件 | 职责 |
 |------|------|
 | `src/App.tsx` | 根组件（ConfigProvider + BrowserRouter + 路由） |
-| `src/routes/routes.tsx` | 路由定义（constant + async） |
-| `src/routes/permission.ts` | 基于角色的路由过滤 |
+| `src/routes/routes.tsx` | 完整路由定义与权限策略 |
+| `src/routes/permission.ts` | 权限判定和路由投影 |
 | `src/routes/index.tsx` | 路由渲染（含懒加载和 AuthGuard） |
-| `src/stores/authStore.ts` | 认证状态、路由组装、持久化 |
+| `src/stores/authStore.ts` | 会话校验、持久化和过期清理 |
 | `src/stores/tabsStore.ts` | 标签页状态与缓存 key |
-| `src/stores/routeLoadingStore.ts` | 路由 loading + 顶部 NProgress |
 | `src/components/Layout/AppLayout.tsx` | 主布局（侧边栏、标签栏、内容区） |
 | `src/hooks/useAuth.ts` | `authStore` 的 React 选择器封装 |
 | `src/hooks/useKeepAliveTabs.ts` | 标签页切换逻辑 |

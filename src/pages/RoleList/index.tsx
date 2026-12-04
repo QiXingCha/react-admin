@@ -19,6 +19,8 @@ import {
 } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import type { DataNode } from "antd/es/tree";
+import useAuth from "@/hooks/useAuth";
+import { accessPolicies, canAccess, permissions } from "@/routes/permission";
 import styles from "./RoleList.module.css";
 
 interface RoleType {
@@ -80,28 +82,30 @@ const permissionData: DataNode[] = [
     title: "用户管理",
     key: "user",
     children: [
-      { title: "查看用户", key: "user:view" },
-      { title: "创建用户", key: "user:create" },
-      { title: "编辑用户", key: "user:edit" },
-      { title: "删除用户", key: "user:delete" },
+      { title: "查看用户", key: permissions.userView },
+      { title: "创建用户", key: permissions.userCreate },
+      { title: "编辑用户", key: permissions.userEdit },
+      { title: "删除用户", key: permissions.userDelete },
     ],
   },
   {
     title: "角色管理",
     key: "role",
     children: [
-      { title: "查看角色", key: "role:view" },
-      { title: "创建角色", key: "role:create" },
-      { title: "编辑角色", key: "role:edit" },
-      { title: "删除角色", key: "role:delete" },
+      { title: "查看角色", key: permissions.roleView },
+      { title: "创建角色", key: permissions.roleCreate },
+      { title: "编辑角色", key: permissions.roleEdit },
+      { title: "删除角色", key: permissions.roleDelete },
     ],
   },
   {
     title: "系统设置",
     key: "system",
     children: [
-      { title: "基本设置", key: "system:basic" },
-      { title: "安全设置", key: "system:security" },
+      { title: "查看设置", key: permissions.systemView },
+      { title: "基本设置", key: permissions.systemBasic },
+      { title: "安全设置", key: permissions.systemSecurity },
+      { title: "通知设置", key: permissions.systemNotification },
     ],
   },
 ];
@@ -111,6 +115,10 @@ export function RoleList() {
   const [isPermissionModalOpen, setIsPermissionModalOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState<RoleType | null>(null);
   const [form] = Form.useForm();
+  const { user } = useAuth();
+  const canCreate = canAccess(user, accessPolicies.roleCreate);
+  const canEdit = canAccess(user, accessPolicies.roleEdit);
+  const canDelete = canAccess(user, accessPolicies.roleDelete);
 
   console.log("render");
 
@@ -160,37 +168,31 @@ export function RoleList() {
       width: 180,
       render: (_, record) => (
         <Space size="small">
-          <Button
-            type="text"
-            size="small"
-            icon={<SettingOutlined />}
-            onClick={() => openPermissionModal(record)}
-          >
-            权限
-          </Button>
-          <Button
-            type="text"
-            size="small"
-            icon={<EditOutlined />}
-            onClick={() => openEditModal(record)}
-          >
-            编辑
-          </Button>
-          <Button
-            type="text"
-            size="small"
-            danger
-            icon={<DeleteOutlined />}
-            disabled={record.code === "SUPER_ADMIN"}
-          >
-            删除
-          </Button>
+          {canEdit && (
+            <>
+              <Button type="text" size="small" icon={<SettingOutlined />}
+                onClick={() => openPermissionModal(record)}>
+                权限
+              </Button>
+              <Button type="text" size="small" icon={<EditOutlined />}
+                onClick={() => openEditModal(record)}>
+                编辑
+              </Button>
+            </>
+          )}
+          {canDelete && (
+            <Button type="text" size="small" danger icon={<DeleteOutlined />}
+              disabled={record.code === "SUPER_ADMIN"}>
+              删除
+            </Button>
+          )}
         </Space>
       ),
     },
   ];
 
   const openEditModal = (role?: RoleType) => {
+    if (role ? !canEdit : !canCreate) return;
     if (role) {
       form.setFieldsValue(role);
     } else {
@@ -200,11 +202,13 @@ export function RoleList() {
   };
 
   const openPermissionModal = (role: RoleType) => {
+    if (!canEdit) return;
     setSelectedRole(role);
     setIsPermissionModalOpen(true);
   };
 
   const handleModalOk = () => {
+    if (form.getFieldValue("id") ? !canEdit : !canCreate) return;
     form.validateFields().then((values) => {
       console.log("保存:", values);
       message.success("保存成功");
@@ -219,17 +223,19 @@ export function RoleList() {
           <h1 className={styles.title}>角色管理</h1>
           <p className={styles.subtitle}>管理系统角色和权限配置</p>
         </div>
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => openEditModal()}
-        >
-          新建角色
-        </Button>
+        {canCreate && (
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => openEditModal()}>
+            新建角色
+          </Button>
+        )}
       </div>
 
       <Card className={styles.tableCard}>
-        <Table columns={columns} dataSource={mockRoles} pagination={false} />
+        <Table
+          columns={columns.filter((column) => column.key !== "action" || canEdit || canDelete)}
+          dataSource={mockRoles}
+          pagination={false}
+        />
       </Card>
 
       <Modal
@@ -262,8 +268,9 @@ export function RoleList() {
 
       <Modal
         title={`配置权限 - ${selectedRole?.name || ""}`}
-        open={isPermissionModalOpen}
+        open={isPermissionModalOpen && canEdit}
         onOk={() => {
+          if (!canEdit) return;
           message.success("权限配置成功");
           setIsPermissionModalOpen(false);
         }}
@@ -275,7 +282,7 @@ export function RoleList() {
             checkable
             defaultExpandAll
             treeData={permissionData}
-            defaultCheckedKeys={["user:view", "user:create", "role:view"]}
+            defaultCheckedKeys={[permissions.userView, permissions.userCreate, permissions.roleView]}
           />
         </div>
       </Modal>

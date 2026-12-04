@@ -1,9 +1,10 @@
 import { createRoot } from "react-dom/client";
+import { Button, Result } from "antd";
 import App from "./App";
-import OEMProvider from "@/contexts/OemContext";
-import "./bootstrap";
+import { pinAdminDemo } from "@/features/pin/runtime";
+
 async function enableMocking() {
-  if (import.meta.env.DEV) {
+  if (pinAdminDemo) {
     const { worker } = await import("./mocks");
     return worker.start({
       onUnhandledRequest: "bypass",
@@ -11,10 +12,18 @@ async function enableMocking() {
   }
 }
 
-enableMocking().then(() => {
-  createRoot(document.getElementById("root")!).render(
-    <OEMProvider>
-      <App />
-    </OEMProvider>,
-  );
-});
+const root = createRoot(document.getElementById("root")!);
+
+enableMocking().then(
+  () => root.render(<App />),
+  (error: unknown) => {
+    console.error("[启动] 模拟接口初始化失败", error);
+    root.render(
+      <Result
+        status="error"
+        title="应用启动失败"
+        extra={<Button onClick={() => window.location.reload()}>重新加载</Button>}
+      />,
+    );
+  },
+);

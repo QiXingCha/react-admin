@@ -1,40 +1,80 @@
-import type { RouteConfig } from "../types";
+import type { RouteConfig, RouteMeta, UserInfo } from "@/types";
 
-/**
- * 判断单个路由是否对给定角色集合可见。
- * - 未配置 meta.roles 或为空数组：任何登录用户都可访问
- * - 配置了 roles：用户角色与之有交集才可访问
- */
-export function hasRoutePermission(
-  route: RouteConfig,
-  userRoles: string[],
+type AccessPolicy = Pick<RouteMeta, "requiresAuth" | "roles" | "permissions">;
+
+export const permissions = {
+  pinProjectView: "pin:project:view",
+  pinProjectEdit: "pin:project:edit",
+  pinMemberView: "pin:member:view",
+  userView: "user:view",
+  userCreate: "user:create",
+  userEdit: "user:edit",
+  userDelete: "user:delete",
+  roleView: "role:view",
+  roleCreate: "role:create",
+  roleEdit: "role:edit",
+  roleDelete: "role:delete",
+  systemView: "system:view",
+  systemBasic: "system:basic",
+  systemSecurity: "system:security",
+  systemNotification: "system:notification",
+} as const;
+
+const adminRoles = ["admin"];
+
+export const accessPolicies = {
+  pinOverview: { permissions: [permissions.pinProjectView, permissions.pinMemberView], roles: adminRoles },
+  pinProjectView: { permissions: [permissions.pinProjectView], roles: adminRoles },
+  pinProjectEdit: { permissions: [permissions.pinProjectView, permissions.pinProjectEdit], roles: adminRoles },
+  pinMemberView: { permissions: [permissions.pinMemberView], roles: adminRoles },
+  userView: { permissions: [permissions.userView], roles: ["admin", "user"] },
+  userCreate: { permissions: [permissions.userCreate], roles: adminRoles },
+  userEdit: { permissions: [permissions.userEdit], roles: adminRoles },
+  userDelete: { permissions: [permissions.userDelete], roles: adminRoles },
+  roleView: { permissions: [permissions.roleView], roles: adminRoles },
+  roleCreate: { permissions: [permissions.roleCreate], roles: adminRoles },
+  roleEdit: { permissions: [permissions.roleEdit], roles: adminRoles },
+  roleDelete: { permissions: [permissions.roleDelete], roles: adminRoles },
+  systemView: { permissions: [permissions.systemView], roles: adminRoles },
+  systemBasic: { permissions: [permissions.systemBasic], roles: adminRoles },
+  systemSecurity: { permissions: [permissions.systemSecurity], roles: adminRoles },
+  systemNotification: {
+    permissions: [permissions.systemNotification],
+    roles: adminRoles,
+  },
+} satisfies Record<string, AccessPolicy>;
+
+export function canAccess(
+  user: UserInfo | null | undefined,
+  policy?: AccessPolicy,
 ): boolean {
-  const required = route.meta?.roles;
-  if (!required || required.length === 0) return true;
-  return required.some((r) => userRoles.includes(r));
+  if (policy?.requiresAuth === false) return true;
+  if (!user) return false;
+
+  const requiredPermissions = policy?.permissions ?? [];
+  const userPermissions = user.permissions;
+  if (requiredPermissions.length > 0 && userPermissions !== undefined) {
+    return requiredPermissions.every((permission) => userPermissions.includes(permission));
+  }
+  if (policy?.roles?.length) {
+    return policy.roles.some((role) => user.roles.includes(role));
+  }
+  return requiredPermissions.length === 0;
 }
 
-/**
- * 递归过滤路由树，剔除当前用户无权限的节点。
- * 注意：对于含子路由的容器节点，仅当其至少有一个子节点可访问时才保留。
- */
-export function filterRoutesByRoles(
+export function filterAccessibleRoutes(
   routes: RouteConfig[],
-  userRoles: string[],
+  user: UserInfo | null,
 ): RouteConfig[] {
-  const result: RouteConfig[] = [];
-
+  const accessible: RouteConfig[] = [];
   for (const route of routes) {
-    if (!hasRoutePermission(route, userRoles)) continue;
-
-    if (route.children && route.children.length > 0) {
-      const accessibleChildren = filterRoutesByRoles(route.children, userRoles);
-      if (accessibleChildren.length === 0) continue;
-      result.push({ ...route, children: accessibleChildren });
+    if (!canAccess(user, route.meta)) continue;
+    if (route.children?.length) {
+      const children = filterAccessibleRoutes(route.children, user);
+      if (children.length > 0) accessible.push({ ...route, children });
     } else {
-      result.push({ ...route });
+      accessible.push(route);
     }
   }
-
-  return result;
+  return accessible;
 }

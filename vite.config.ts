@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
 import { visualizer } from "rollup-plugin-visualizer";
@@ -39,7 +39,7 @@ function manualChunks(id: string): string | undefined {
     return "vendor-keepalive";
   }
 
-  if (id.includes("zustand") || id.includes("nprogress")) {
+  if (id.includes("zustand")) {
     return "vendor-utils";
   }
 
@@ -47,29 +47,38 @@ function manualChunks(id: string): string | undefined {
 }
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => ({
-  plugins: [
-    react(),
-    babel({ presets: [reactCompilerPreset()] }),
-    mode === "analyze" &&
-      visualizer({
-        filename: path.resolve(__dirname, "dist/stats.html"),
-        open: true,
-        gzipSize: true,
-        brotliSize: true,
-        template: "treemap",
-      }),
-  ].filter(Boolean),
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
-  },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks,
+export default defineConfig(({ mode }) => {
+  const { PIN_API_TARGET } = loadEnv(mode, process.cwd(), "PIN_API_");
+  const proxy = mode === "demo" ? undefined : {
+    "/api/pin-admin": { target: PIN_API_TARGET || "https://www.satomiishihara.cn", changeOrigin: true },
+  };
+
+  return {
+    server: { proxy },
+    preview: { proxy },
+    plugins: [
+      react(),
+      babel({ presets: [reactCompilerPreset()] }),
+      mode === "analyze" &&
+        visualizer({
+          filename: path.resolve(__dirname, "dist/stats.html"),
+          open: true,
+          gzipSize: true,
+          brotliSize: true,
+          template: "treemap",
+        }),
+    ].filter(Boolean),
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "./src"),
       },
     },
-  },
-}));
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks,
+        },
+      },
+    },
+  };
+});

@@ -8,6 +8,9 @@ import {
 } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import { useUserList } from "@/api/user";
+import useAuth from "@/hooks/useAuth";
+import { useRouteNavigate } from "@/hooks/useRouteNavigate";
+import { accessPolicies, canAccess } from "@/routes/permission";
 import type { UserInfo } from "@/types";
 import styles from "./UserList.module.css";
 
@@ -15,6 +18,11 @@ type UserRow = UserInfo & { email?: string };
 
 function UserList() {
   const [searchText, setSearchText] = useState("");
+  const { user } = useAuth();
+  const navigate = useRouteNavigate();
+  const canCreate = canAccess(user, accessPolicies.userCreate);
+  const canEdit = canAccess(user, accessPolicies.userEdit);
+  const canDelete = canAccess(user, accessPolicies.userDelete);
 
   const { data } = useUserList();
 
@@ -23,6 +31,11 @@ function UserList() {
       title: "用户",
       dataIndex: "username",
       key: "username",
+      render: (username: string, record) => (
+        <Button type="link" onClick={() => navigate(`/user/${encodeURIComponent(record.id)}`)}>
+          {username}
+        </Button>
+      ),
     },
 
     {
@@ -31,14 +44,18 @@ function UserList() {
       width: 150,
       render: () => (
         <Space size="small">
-          <Button type="text" size="small" icon={<EditOutlined />}>
-            编辑
-          </Button>
-          <Popconfirm title="确定删除此用户？" okText="确定" cancelText="取消">
-            <Button type="text" size="small" danger icon={<DeleteOutlined />}>
-              删除
+          {canEdit && (
+            <Button type="text" size="small" icon={<EditOutlined />}>
+              编辑
             </Button>
-          </Popconfirm>
+          )}
+          {canDelete && (
+            <Popconfirm title="确定删除此用户？" okText="确定" cancelText="取消">
+              <Button type="text" size="small" danger icon={<DeleteOutlined />}>
+                删除
+              </Button>
+            </Popconfirm>
+          )}
         </Space>
       ),
     },
@@ -51,9 +68,7 @@ function UserList() {
           <h1 className={styles.title}>用户管理</h1>
           <p className={styles.subtitle}>管理系统用户账号</p>
         </div>
-        <Button type="primary" icon={<PlusOutlined />}>
-          新建用户
-        </Button>
+        {canCreate && <Button type="primary" icon={<PlusOutlined />}>新建用户</Button>}
       </div>
 
       <div className={styles.toolbar}>
@@ -68,7 +83,7 @@ function UserList() {
       </div>
 
       <Table
-        columns={columns}
+        columns={columns.filter((column) => column.key !== "action" || canEdit || canDelete)}
         rowKey={(record) => record.id}
         dataSource={data || []}
         pagination={{

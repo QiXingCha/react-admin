@@ -1,138 +1,126 @@
-import { Dropdown } from "antd";
-import { CloseOutlined, SwapOutlined, BorderOutlined } from "@ant-design/icons";
-import type { MenuProps } from "antd";
-import { useNavigate } from "react-router";
-import { useTabs } from "@/hooks/useTabs";
-import type { Tab } from "../../types";
+import { useState } from "react";
+import { Dropdown, type MenuProps } from "antd";
+import { BorderOutlined, CloseOutlined, SwapOutlined } from "@ant-design/icons";
+import { HOME_TAB_PATH } from "@/stores/tabsStore";
+import type { Tab } from "@/types";
 import styles from "./TabBar.module.css";
 
 interface TabBarProps {
   tabs: Tab[];
   activeTabKey: string;
   onTabChange: (key: string) => void;
+  onTabsClose: (keys: string[], preferredPath?: string) => void;
 }
 
-export function TabBar({ tabs, activeTabKey, onTabChange }: TabBarProps) {
-  const navigate = useNavigate();
-  const { removeTab } = useTabs();
+const bulkCloseItems: MenuProps["items"] = [
+  { key: "closeOthers", icon: <SwapOutlined />, label: "关闭其他页" },
+  { key: "closeAll", icon: <BorderOutlined />, label: "关闭所有页" },
+];
 
-  // 找到要激活的相邻 tab
-  const findNextTabKey = (currentKey: string): string => {
-    const currentIndex = tabs.findIndex((t) => t.key === currentKey);
-    const rightTab = tabs[currentIndex + 1];
-    const leftTab = tabs[currentIndex - 1];
-    return rightTab?.key || leftTab?.key || "/dashboard";
-  };
+const closableTabItems: MenuProps["items"] = [
+  { key: "remove", icon: <CloseOutlined />, label: "关闭当前页" },
+  { type: "divider" },
+  ...bulkCloseItems,
+];
 
-  const handleRemoveTab = (tabKey: string) => {
-    if (tabKey === "/dashboard") return;
+export function TabBar({ tabs, activeTabKey, onTabChange, onTabsClose }: TabBarProps) {
+  const [contextMenu, setContextMenu] = useState<{
+    key: string;
+    keyboardTrigger?: HTMLButtonElement;
+  } | null>(null);
 
-    // 如果删除的是当前激活的 tab，先找到下一个 tab
-    let nextKey = tabKey;
-    if (tabKey === activeTabKey) {
-      nextKey = findNextTabKey(tabKey);
+  const handleMenuClick = (action: string, tab: Tab) => {
+    switch (action) {
+      case "remove":
+        onTabsClose([tab.key]);
+        break;
+      case "closeOthers":
+        onTabsClose(
+          tabs.filter(({ key }) => key !== tab.key).map(({ key }) => key),
+          tab.key === activeTabKey ? undefined : tab.path,
+        );
+        break;
+      case "closeAll":
+        onTabsClose(
+          tabs.map(({ key }) => key),
+          tabs.find(({ key }) => key === HOME_TAB_PATH)?.path ?? HOME_TAB_PATH,
+        );
+        break;
     }
-
-    removeTab(tabKey);
-
-    // 如果删除的是当前激活的 tab，导航到相邻 tab
-    if (tabKey === activeTabKey) {
-      navigate(nextKey);
-    }
-  };
-
-  const handleEdit: MenuProps["onClick"] = ({ key }) => {
-    const [action, tabKey] = key.split(":");
-    if (action === "remove") {
-      handleRemoveTab(tabKey);
-    } else if (action === "closeOthers") {
-      tabs.forEach((t) => {
-        if (
-          t.key !== tabKey &&
-          t.closable !== false &&
-          t.key !== "/dashboard"
-        ) {
-          removeTab(t.key);
-        }
-      });
-      // If closing others on a non-active tab, switch to it
-      if (tabKey !== activeTabKey) {
-        navigate(tabKey);
-      }
-    } else if (action === "closeAll") {
-      tabs.forEach((t) => {
-        if (t.closable !== false && t.key !== "/dashboard") {
-          removeTab(t.key);
-        }
-      });
-      navigate("/dashboard");
-    }
-  };
-
-  const getContextMenuItems = (tab: Tab): MenuProps["items"] => {
-    const items: MenuProps["items"] = [];
-
-    if (tab.key !== "/dashboard") {
-      items.push({
-        key: `remove:${tab.key}`,
-        icon: <CloseOutlined />,
-        label: "关闭当前页",
-      });
-    }
-
-    items.push(
-      { type: "divider" },
-      {
-        key: `closeOthers:${tab.key}`,
-        icon: <SwapOutlined />,
-        label: "关闭其他页",
-      },
-      {
-        key: `closeAll:${tab.key}`,
-        icon: <BorderOutlined />,
-        label: "关闭所有页",
-      },
-    );
-
-    return items;
-  };
-
-  const renderTabItem = (tab: Tab) => {
-    const isActive = tab.key === activeTabKey;
-    const hasClose = tab.closable !== false && tab.key !== "/dashboard";
-
-    return (
-      <Dropdown
-        key={tab.key}
-        menu={{ items: getContextMenuItems(tab), onClick: handleEdit }}
-        trigger={["contextMenu"]}
-      >
-        <div
-          className={`${styles.tabItem} ${tab.closable === false ? styles.fixed : ""} ${isActive ? styles.active : ""} ${hasClose ? styles.hasClose : ""}`}
-          onClick={() => onTabChange(tab.key)}
-        >
-          <span className={styles.tabTitleWrapper}>
-            <span className={styles.tabTitle}>{tab.title}</span>
-          </span>
-          {hasClose && (
-            <span
-              className={styles.closeBtn}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleRemoveTab(tab.key);
-              }}
-            >
-              <CloseOutlined />
-            </span>
-          )}
-        </div>
-      </Dropdown>
-    );
   };
 
   return (
-    <div className={styles.tabBar}>
-      <div className={styles.tabList}>{tabs.map(renderTabItem)}</div>
-    </div>
+    <nav className={styles.tabBar} aria-label="已打开的页面">
+      <div className={styles.tabList}>
+        {tabs.map((tab) => {
+          const isActive = tab.key === activeTabKey;
+          const closable = tab.closable !== false;
+          const menuOpen = contextMenu?.key === tab.key;
+          const keyboardTrigger = menuOpen ? contextMenu.keyboardTrigger : undefined;
+
+          return (
+            <div
+              key={tab.key}
+              className={styles.tabItem}
+              data-active={isActive || undefined}
+              data-closable={closable || undefined}
+              onKeyDownCapture={(event) => {
+                if (event.key !== "Escape" || !keyboardTrigger) return;
+                event.stopPropagation();
+                setContextMenu(null);
+                keyboardTrigger.focus();
+              }}
+            >
+              <Dropdown
+                menu={{
+                  items: closable ? closableTabItems : bulkCloseItems,
+                  onClick: ({ key }) => handleMenuClick(key, tab),
+                }}
+                trigger={keyboardTrigger ? ["click"] : ["contextMenu"]}
+                open={menuOpen}
+                onOpenChange={(open) =>
+                  setContextMenu((current) => {
+                    if (open) return { key: tab.key };
+                    return current?.key === tab.key ? null : current;
+                  })
+                }
+                autoFocus
+              >
+                <button
+                  type="button"
+                  className={styles.tabSelect}
+                  aria-current={isActive ? "page" : undefined}
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  title={tab.title}
+                  onClick={() => onTabChange(tab.key)}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key === "ContextMenu" ||
+                      (event.shiftKey && event.key === "F10")
+                    ) {
+                      event.preventDefault();
+                      setContextMenu({ key: tab.key, keyboardTrigger: event.currentTarget });
+                    }
+                  }}
+                >
+                  <span className={styles.tabTitle}>{tab.title}</span>
+                </button>
+              </Dropdown>
+              {closable && (
+                <button
+                  type="button"
+                  className={styles.closeBtn}
+                  aria-label={`关闭${tab.title}`}
+                  onClick={() => onTabsClose([tab.key])}
+                >
+                  <CloseOutlined aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </nav>
   );
 }

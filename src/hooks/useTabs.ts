@@ -13,6 +13,7 @@ export function useTabs(): TabsContextValue {
       cachedKeys: s.cachedKeys,
       addTab: s.addTab,
       removeTab: s.removeTab,
+      removeTabs: s.removeTabs,
       setActiveTab: s.setActiveTab,
       clearCache: s.clearCache,
       clearAllCache: s.clearAllCache,

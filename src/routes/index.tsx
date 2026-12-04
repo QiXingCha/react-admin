@@ -1,64 +1,77 @@
+import { Suspense, useEffect, useMemo } from "react";
+import { Button, Result } from "antd";
 import { Routes, Route, Navigate } from "react-router";
-import type { ComponentType } from "react";
-import type { RouteConfig } from "../types";
+import { getCurrentUser } from "@/api/auth";
+import { AuthGuard } from "@/components/AuthGuard";
 import useAuth from "@/hooks/useAuth";
-import { AuthGuard } from "../components/AuthGuard";
+import { HOME_TAB_PATH } from "@/stores/tabsStore";
+import type { RouteConfig, UserInfo } from "@/types";
+import { appRoutes } from "./routes";
+import { filterAccessibleRoutes } from "./permission";
 
-type LayoutComponent = ComponentType<{ routes: RouteConfig[] }>;
-
-function wrapWithGuard(route: RouteConfig, element: React.ReactNode) {
-  const requiresAuth = route.meta?.requiresAuth ?? true;
-  const roles = route.meta?.roles;
-  return (
-    <AuthGuard requiresAuth={requiresAuth} roles={roles}>
-      {element}
-    </AuthGuard>
-  );
-}
-
-function renderRoutes(
-  routeList: RouteConfig[],
-  accessibleChildren?: RouteConfig[],
-) {
-  return routeList.map((route) => {
-    const hasChildren = !!route.children?.length;
-    let element: React.ReactNode;
-
-    if (hasChildren) {
-      const Layout = route.component as LayoutComponent;
-      const layoutRoutes =
-        route.name === "AppLayout" && accessibleChildren
-          ? accessibleChildren
-          : route.children!;
-      element = <Layout routes={layoutRoutes} />;
-    } else {
-      const Component = route.component;
-      element = <Component />;
-    }
-
-    const isLayoutHost = route.name === "AppLayout";
+function renderRoutes(routes: RouteConfig[], user: UserInfo | null) {
+  return routes.map((route) => {
+    const Component = route.component;
+    const children = route.children;
 
     return (
       <Route
         key={route.path}
         path={route.path}
-        element={wrapWithGuard(route, element)}
+        element={
+          <AuthGuard policy={route.meta}>
+            <Component routes={children && filterAccessibleRoutes(children, user)} />
+          </AuthGuard>
+        }
       >
-        {isLayoutHost && (
-          <Route index element={<Navigate to="/dashboard" replace />} />
+        {route.name === "AppLayout" && (
+          <Route index element={<Navigate to={HOME_TAB_PATH} replace />} />
         )}
-        {hasChildren && renderRoutes(route.children!)}
+        {children && renderRoutes(children, user)}
       </Route>
     );
   });
 }
 
+function StartupLoading() {
+  return (
+    <div className="app-startup" role="status" aria-label="正在加载应用">
+      <span className="app-startup-spinner" aria-hidden="true" />
+    </div>
+  );
+}
+
 function RouterContainer() {
-  const { routes, accessibleRoutes, initialized } = useAuth();
+  const { user, initialized, initializationError, initialize, logout } = useAuth();
+  const routeElements = useMemo(() => renderRoutes(appRoutes, user), [user]);
 
-  if (!initialized) return null;
+  useEffect(() => {
+    void initialize(getCurrentUser);
+  }, [initialize]);
 
-  return <Routes>{renderRoutes(routes, accessibleRoutes)}</Routes>;
+  if (initializationError) {
+    return (
+      <Result
+        status="error"
+        title="无法验证登录状态"
+        subTitle={initializationError}
+        extra={[
+          <Button key="retry" type="primary" onClick={() => void initialize(getCurrentUser)}>
+            重试
+          </Button>,
+          <Button key="login" onClick={logout}>重新登录</Button>,
+        ]}
+      />
+    );
+  }
+
+  if (!initialized) return <StartupLoading />;
+
+  return (
+    <Suspense fallback={<StartupLoading />}>
+      <Routes>{routeElements}</Routes>
+    </Suspense>
+  );
 }
 
 export default RouterContainer;

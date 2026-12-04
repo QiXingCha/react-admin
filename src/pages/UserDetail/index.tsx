@@ -8,10 +8,18 @@ import {
   Col,
   Tag,
   Avatar,
+  Result,
+  Spin,
   message,
 } from "antd";
 import { ArrowLeftOutlined, SaveOutlined } from "@ant-design/icons";
-import { useNavigate, useParams } from "react-router";
+import { useParams } from "react-router";
+import { useUserDetail } from "@/api/user";
+import useAuth from "@/hooks/useAuth";
+import { useRouteNavigate } from "@/hooks/useRouteNavigate";
+import { accessPolicies, canAccess } from "@/routes/permission";
+import NotFound from "@/pages/NotFound";
+import PermissionDenied from "@/pages/PermissionDenied";
 import styles from "./UserDetail.module.css";
 
 interface UserFormData {
@@ -24,11 +32,16 @@ interface UserFormData {
 
 function UserDetail() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
+  const navigate = useRouteNavigate();
+  const { user } = useAuth();
+  const { data: profile, error, mutate } = useUserDetail(id);
   const [form] = Form.useForm();
   const [isEditing, setIsEditing] = useState(false);
+  const canEdit = canAccess(user, accessPolicies.userEdit);
+  const editing = canEdit && isEditing;
 
   const handleSubmit = async (values: UserFormData) => {
+    if (!editing) return;
     console.log("保存用户:", values);
     message.success("保存成功");
     setIsEditing(false);
@@ -38,6 +51,20 @@ function UserDetail() {
     form.resetFields();
     setIsEditing(false);
   };
+
+  if (error?.status === 403) return <PermissionDenied />;
+  if (!id || error?.status === 404) return <NotFound />;
+  if (error) {
+    return (
+      <Result
+        status="error"
+        title="无法加载用户资料"
+        subTitle={error.message}
+        extra={<Button onClick={() => void mutate()}>重试</Button>}
+      />
+    );
+  }
+  if (!profile) return <Spin size="large" />;
 
   return (
     <div className={styles.container}>
@@ -57,10 +84,10 @@ function UserDetail() {
           <Card className={styles.profileCard}>
             <div className={styles.profileHeader}>
               <Avatar size={80} style={{ backgroundColor: "#1677ff" }}>
-                {id || "U"}
+                {profile.nickname?.[0] ?? profile.username[0]}
               </Avatar>
-              <h2 className={styles.profileName}>用户 #{id}</h2>
-              <Tag color="blue">管理员</Tag>
+              <h2 className={styles.profileName}>用户 #{profile.id}</h2>
+              {profile.roles.map((role) => <Tag key={role} color="blue">{role}</Tag>)}
             </div>
             <div className={styles.profileStats}>
               <div className={styles.statItem}>
@@ -83,7 +110,7 @@ function UserDetail() {
           <Card
             title="基本信息"
             extra={
-              !isEditing && (
+              canEdit && !editing && (
                 <Button type="primary" onClick={() => setIsEditing(true)}>
                   编辑资料
                 </Button>
@@ -96,11 +123,11 @@ function UserDetail() {
               layout="vertical"
               onFinish={handleSubmit}
               initialValues={{
-                name: "张伟",
-                email: "zhangwei@example.com",
-                phone: "138****8888",
-                department: "技术部",
-                role: "管理员",
+                name: profile.nickname ?? profile.username,
+                email: profile.email,
+                phone: profile.phone,
+                department: profile.department,
+                role: profile.roles.join("、"),
               }}
             >
               <Row gutter={16}>
@@ -115,7 +142,7 @@ function UserDetail() {
                       },
                     ]}
                   >
-                    <Input disabled={!isEditing} />
+                    <Input disabled={!editing} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12}>
@@ -133,7 +160,7 @@ function UserDetail() {
                       },
                     ]}
                   >
-                    <Input disabled={!isEditing} />
+                    <Input disabled={!editing} />
                   </Form.Item>
                 </Col>
               </Row>
@@ -146,7 +173,7 @@ function UserDetail() {
                 </Col>
                 <Col xs={24} md={12}>
                   <Form.Item label="部门" name="department">
-                    <Input disabled={!isEditing} />
+                    <Input disabled={!editing} />
                   </Form.Item>
                 </Col>
               </Row>
@@ -154,12 +181,12 @@ function UserDetail() {
               <Row gutter={16}>
                 <Col xs={24} md={12}>
                   <Form.Item label="角色" name="role">
-                    <Input disabled={!isEditing} />
+                    <Input disabled={!editing} />
                   </Form.Item>
                 </Col>
               </Row>
 
-              {isEditing && (
+              {editing && (
                 <div className={styles.formActions}>
                   <Button onClick={handleCancel}>取消</Button>
                   <Button

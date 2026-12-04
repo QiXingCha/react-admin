@@ -1,55 +1,55 @@
-/* KeepAlive 最外层容器：裁剪子树在切换动画中产生的横向溢出，避免出现底部横向滚动条闪一下 */
 .keep-alive-render {
-    height: 100%;
     min-height: 0;
     min-width: 0;
     overflow-x: clip;
 }
 
-/* ===== KeepAlive 缓存节点切换：只做透明度，避免与 outlet 的位移叠加导致超宽 ===== */
 .cache-component {
-    height: 100%;
     min-width: 0;
-    opacity: 1;
-    transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.cache-component.inactive {
-    opacity: 0;
-    pointer-events: none;
+:root:has(.keep-alive-render)::view-transition-group(root),
+:root:has(.keep-alive-render)::view-transition-old(root),
+:root:has(.keep-alive-render)::view-transition-new(root) {
+    animation: none;
 }
 
-/* 路由内容右 → 左滑入：仅位移，避免 opacity 与超宽；动画仍在 .content 的 overflow-x: clip 内 */
-.route-outlet {
-    width: 100%;
-    min-width: 0;
-    overflow-x: clip;
+::view-transition-group(.route-change),
+::view-transition-group(.route-entry) {
+    animation-duration: 200ms;
+    overflow: clip;
 }
 
-.route-outlet--enter {
-    animation: routeSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+::view-transition-old(.route-change) {
+    animation: route-fade-out 140ms ease-out both;
+    mix-blend-mode: normal;
 }
 
-@keyframes routeSlideIn {
-    from {
-        transform: translate3d(20px, 0, 0);
-    }
+::view-transition-new(.route-change),
+::view-transition-new(.route-entry) {
+    animation: route-enter 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    mix-blend-mode: normal;
+}
 
+@keyframes route-fade-out {
     to {
-        transform: translate3d(0, 0, 0);
+        opacity: 0;
+    }
+}
+
+@keyframes route-enter {
+    from {
+        opacity: 0;
+        transform: translateX(12px);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .cache-component {
-        transition: none;
-    }
-
-    .cache-component.inactive {
-        opacity: 0;
-    }
-
-    .route-outlet--enter {
+    ::view-transition-group(.route-change),
+    ::view-transition-group(.route-entry),
+    ::view-transition-old(.route-change),
+    ::view-transition-new(.route-change),
+    ::view-transition-new(.route-entry) {
         animation: none;
     }
 }

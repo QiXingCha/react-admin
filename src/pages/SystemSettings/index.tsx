@@ -16,11 +16,14 @@ import {
   NotificationOutlined,
   GlobalOutlined,
 } from "@ant-design/icons";
+import useAuth from "@/hooks/useAuth";
+import { accessPolicies, canAccess } from "@/routes/permission";
 import styles from "./SystemSettings.module.css";
 
 const { TextArea } = Input;
 
 function SystemSettings() {
+  const { user } = useAuth();
   const [basicForm] = Form.useForm();
   const [securityForm] = Form.useForm();
   const [notificationForm] = Form.useForm();
@@ -42,6 +45,7 @@ function SystemSettings() {
         <Card className={styles.formCard}>
           <Form
             form={basicForm}
+            disabled={!canAccess(user, accessPolicies.systemBasic)}
             layout="vertical"
             initialValues={{
               siteName: "后台管理系统",
@@ -93,6 +97,7 @@ function SystemSettings() {
         <Card className={styles.formCard}>
           <Form
             form={securityForm}
+            disabled={!canAccess(user, accessPolicies.systemSecurity)}
             layout="vertical"
             initialValues={{
               passwordMinLength: 8,
@@ -176,6 +181,7 @@ function SystemSettings() {
         <Card className={styles.formCard}>
           <Form
             form={notificationForm}
+            disabled={!canAccess(user, accessPolicies.systemNotification)}
             layout="vertical"
             initialValues={{
               enableEmailNotify: true,

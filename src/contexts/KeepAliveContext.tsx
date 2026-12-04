@@ -1,8 +1,12 @@
 import { createContext, useContext } from "react";
 import type { KeepAliveRef } from "keepalive-for-react";
+import type { RouteConfig } from "@/types";
 
-interface KeepAliveContextValue {
+export interface KeepAliveContextValue {
   aliveRef: React.RefObject<KeepAliveRef | null>;
+  cacheKeys: ReadonlyMap<string, string>;
+  routes: RouteConfig[];
+  activeTabKey: string;
 }
 
 export const KeepAliveContext = createContext<KeepAliveContextValue | null>(

@@ -1,202 +1,97 @@
 import { useState } from "react";
-import { Input } from "antd";
-import { UserOutlined, LockOutlined } from "@ant-design/icons";
-import { useLocation, useNavigate } from "react-router";
+import { Alert, Button, Input } from "antd";
+import { ArrowRightOutlined, LockOutlined, UserOutlined } from "@ant-design/icons";
+import { pinAdminDemo } from "@/features/pin/runtime";
 import useAuth from "@/hooks/useAuth";
 import { login as loginApi } from "@/api/auth";
 import styles from "./Login.module.css";
 
-interface LoginFormData {
-  username: string;
-  password: string;
-  remember: boolean;
-}
-
-interface LocationState {
-  from?: string;
-}
-
 function Login() {
-  const navigate = useNavigate();
-  const location = useLocation();
   const { login } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState<LoginFormData>({
-    username: "admin",
-    password: "123456",
-    remember: false,
-  });
+  const [error, setError] = useState<string | null>(null);
+  const [username, setUsername] = useState(pinAdminDemo ? "admin" : "");
+  const [password, setPassword] = useState(pinAdminDemo ? "123456" : "");
 
-  const handleSubmit = async () => {
-    if (!formData.username || !formData.password) {
-      return;
-    }
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (loading || !username.trim() || !password) return;
+
     setLoading(true);
+    setError(null);
     try {
-      const response = await loginApi({
-        username: formData.username,
-        password: formData.password,
-      });
-      const user = response.user;
-
-      login({ token: response.token, user });
-      setLoading(false);
-
-      const from = (location.state as LocationState | null)?.from;
-      navigate(from || "/dashboard", { replace: true });
+      login(await loginApi({ username: username.trim(), password }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "登录失败，请重试");
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      handleSubmit();
-    }
-  };
+  }
 
   return (
-    <div className={styles.container}>
-      {/* Left Panel - Branding */}
-      <div className={styles.leftPanel}>
-        <div className={styles.brandContent}>
-          <div className={styles.wordmark}>
-            <div className={styles.wordmarkIcon}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M12 2L2 7L12 12L22 7L12 2Z"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M2 17L12 22L22 17"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M2 12L12 17L22 12"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-            <span className={styles.wordmarkText}>AdminHub</span>
-          </div>
-
-          <h1 className={styles.heroHeadline}>
-            Modern admin dashboard for the AI era
-          </h1>
-          <p className={styles.heroSubtitle}>
-            Streamline your workflow with intelligent role-based access control
-            and persistent tabbed navigation.
-          </p>
+    <main className={styles.container}>
+      <section className={styles.brand} aria-label="豆伴管理后台">
+        <div className={styles.wordmark}>
+          <img src="/pin/brand.png" alt="" width={52} height={52} />
+          <span>豆伴</span>
         </div>
-
-        {/* IDE Mockup Decoration */}
-        <div className={styles.ideDecoration}>
-          <div className={styles.ideWindow}>
-            <div className={styles.ideTitleBar}>
-              <span className={styles.ideDot} />
-              <span className={styles.ideDot} />
-              <span className={styles.ideDot} />
-            </div>
-            <div className={styles.ideContent}>
-              <span className={styles.comment}>{`// Authentication flow`}</span>
-              <br />
-              <span className={styles.keyword}>const</span> <span>user</span> ={" "}
-              <span className={styles.keyword}>await</span>{" "}
-              <span>authenticate</span>(credentials);
-              <br />
-              <span className={styles.keyword}>if</span>{" "}
-              <span>(user.role === </span>
-              <span className={styles.string}>"admin"</span>
-              <span>) {"{"}</span>
-              <br />
-              &nbsp;&nbsp;<span>grantAccess</span>();
-              <br />
-              <span>{"}"}</span>
-            </div>
-          </div>
+        <div className={styles.art} aria-hidden="true">
+          <div className={styles.board} />
+          <img className={styles.cat} src="/pin/cat.png" alt="" />
+          <img className={styles.heart} src="/pin/heart.png" alt="" />
+          <img className={styles.strawberry} src="/pin/strawberry.png" alt="" />
         </div>
-      </div>
-
-      {/* Right Panel - Login Form */}
-      <div className={styles.rightPanel}>
+      </section>
+      <section className={styles.signIn} aria-labelledby="pin-login-title">
         <div className={styles.loginCard}>
-          <div className={styles.loginHeader}>
-            <h2 className={styles.loginTitle}>Sign in to your account</h2>
-            <p className={styles.loginDesc}>
-              Enter your credentials to access the dashboard
-            </p>
-          </div>
-
-          <div className={styles.form}>
+          <h1 id="pin-login-title">登录豆伴管理后台</h1>
+          <p>使用已获授权的豆伴账号登录。</p>
+          <form className={styles.form} onSubmit={handleSubmit}>
+            {error && <Alert type="error" showIcon title={error} />}
             <div className={styles.inputGroup}>
-              <label className={styles.inputLabel}>Username</label>
+              <label htmlFor="pin-username">用户名</label>
               <Input
-                className={styles.input}
-                placeholder="Enter your username"
-                prefix={<UserOutlined style={{ color: "#807d72" }} />}
-                value={formData.username}
-                onChange={(e) =>
-                  setFormData({ ...formData, username: e.target.value })
-                }
-                onKeyDown={handleKeyDown}
+                id="pin-username"
+                size="large"
+                autoComplete="username"
+                placeholder="请输入用户名"
+                prefix={<UserOutlined />}
+                value={username}
+                disabled={loading}
+                required
+                onChange={(event) => setUsername(event.target.value)}
               />
             </div>
-
             <div className={styles.inputGroup}>
-              <label className={styles.inputLabel}>Password</label>
+              <label htmlFor="pin-password">密码</label>
               <Input.Password
-                className={styles.input}
-                placeholder="Enter your password"
-                prefix={<LockOutlined style={{ color: "#807d72" }} />}
-                value={formData.password}
-                onChange={(e) =>
-                  setFormData({ ...formData, password: e.target.value })
-                }
-                onKeyDown={handleKeyDown}
+                id="pin-password"
+                size="large"
+                autoComplete="current-password"
+                placeholder="请输入密码"
+                prefix={<LockOutlined />}
+                value={password}
+                disabled={loading}
+                required
+                onChange={(event) => setPassword(event.target.value)}
               />
             </div>
-
-            <div className={styles.optionsRow}>
-              <label className={styles.rememberMe}>
-                <input
-                  type="checkbox"
-                  checked={formData.remember}
-                  onChange={(e) =>
-                    setFormData({ ...formData, remember: e.target.checked })
-                  }
-                />
-                <span>Remember me</span>
-              </label>
-              <a href="#" className={styles.forgotLink}>
-                Forgot password?
-              </a>
-            </div>
-
-            <button
-              className={styles.submitBtn}
-              onClick={handleSubmit}
-              disabled={loading}
+            <Button
+              type="primary"
+              htmlType="submit"
+              size="large"
+              autoInsertSpace={false}
+              loading={loading}
+              icon={<ArrowRightOutlined aria-hidden="true" />}
+              iconPlacement="end"
             >
-              {loading ? "Signing in..." : "Sign in"}
-            </button>
-          </div>
-
-          <div className={styles.signupRow}>
-            <span>Don't have an account?</span>
-            <a href="#">Create one</a>
-          </div>
+              登录
+            </Button>
+          </form>
+          {pinAdminDemo && <p className={styles.demo}>当前为演示环境，已填入演示账号。</p>}
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }
 

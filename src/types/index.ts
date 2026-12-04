@@ -3,6 +3,7 @@ export interface Tab {
   title: string;
   path: string;
   closable?: boolean;
+  cacheable?: boolean;
   lastTime?: number;
 }
 
@@ -14,6 +15,7 @@ export interface TabContextState {
 export interface TabContextActions {
   addTab: (tab: Tab) => void;
   removeTab: (key: string) => void;
+  removeTabs: (keys: string[], activeTabKey?: string) => Tab | undefined;
   setActiveTab: (key: string) => void;
   clearCache: (key: string) => void;
   clearAllCache: () => void;
@@ -24,15 +26,18 @@ export interface TabContextActions {
 export interface RouteMeta {
   title: string;
   icon?: React.ReactNode;
+  menuGroup?: string;
   closable?: boolean;
   hideInMenu?: boolean;
+  hideInTabs?: boolean;
+  /** 页面离开后是否保留组件状态，默认 true */
   cacheable?: boolean;
-  /**
-   * 允许访问该路由的角色列表。
-   * - 不配置 / 为空数组：登录后即可访问
-   * - 配置后：用户的 roles 与该数组有交集才能访问
-   */
+  /** 是否按查询参数区分同一路径的标签，默认 false */
+  tabBySearch?: boolean;
+  /** 角色规则，兼容尚未返回 permissions 的认证服务，任一角色即可 */
   roles?: string[];
+  /** 权限码规则，必须具备全部列出的权限 */
+  permissions?: string[];
   /** 标记是否为登录后才可访问的页面，默认 true */
   requiresAuth?: boolean;
 }
@@ -52,4 +57,5 @@ export interface UserInfo {
   nickname?: string;
   avatar?: string;
   roles: string[];
+  permissions?: string[];
 }

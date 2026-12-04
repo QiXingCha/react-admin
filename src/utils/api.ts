@@ -1,9 +1,17 @@
-import axios, { AxiosError } from "axios";
+import axios, {
+  type AxiosError,
+  type AxiosRequestConfig,
+  type InternalAxiosRequestConfig,
+} from "axios";
+import { useAuthStore } from "@/stores/authStore";
+import { pinAdminRoot } from "@/features/pin/runtime";
 
 export interface ApiResponse<T> {
   success: boolean;
   data?: T;
   error?: string;
+  code?: number;
+  message?: string | string[];
   meta?: {
     total: number;
     page: number;
@@ -16,131 +24,92 @@ export interface ApiError {
   error: string;
 }
 
-const baseURL = import.meta.env.DEV ? "" : "";
+export class ApiRequestError extends Error {
+  readonly status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.status = status;
+  }
+}
+
+interface RequestOptions extends AxiosRequestConfig {
+  anonymous?: boolean;
+}
 
 const instance = axios.create({
-  baseURL,
   timeout: 10000,
-  headers: {
-    "Content-Type": "application/json",
-  },
+  headers: { "Content-Type": "application/json" },
 });
 
-function startLoading() {
+const requestSessions = new WeakMap<InternalAxiosRequestConfig, number>();
+
+instance.interceptors.request.use((config) => {
+  const { token, sessionId } = useAuthStore.getState();
+  if (token && !(config as RequestOptions).anonymous) {
+    config.headers.Authorization = `Bearer ${token}`;
+    requestSessions.set(config, sessionId);
+  }
+
+  if (import.meta.env.DEV) {
+    console.debug(`[API] → ${config.method?.toUpperCase()} ${config.url}`);
+  }
   document.dispatchEvent(new CustomEvent("api:request-start"));
-}
+  return config;
+}, undefined, { synchronous: true });
 
-function stopLoading() {
-  document.dispatchEvent(new CustomEvent("api:request-end"));
-}
+const statusMessages: Partial<Record<number, string>> = {
+  401: "请求未授权",
+  403: "没有权限访问该资源",
+  404: "请求的资源不存在",
+  500: "服务器内部错误",
+  502: "服务暂时不可用",
+  503: "服务暂时不可用",
+};
 
-// 请求拦截器 1：注入 token
-instance.interceptors.request.use(
-  (config) => {
-    const stored = localStorage.getItem("app:auth");
-    if (stored) {
-      try {
-        const { token } = JSON.parse(stored);
-        config.headers.Authorization = `Bearer ${token}`;
-      } catch {
-        // ignore
-      }
-    }
+const pinBusinessStatuses: Partial<Record<number, number>> = {
+  1001: 400,
+  1002: 401,
+  1003: 403,
+  1004: 404,
+  1006: 429,
+  1500: 500,
+  2002: 401,
+  2003: 401,
+  2004: 401,
+  3001: 404,
+};
 
-    if (import.meta.env.DEV) {
-      console.debug(`[API] → ${config.method?.toUpperCase()} ${config.url}`);
-    }
-
-    return config;
-  },
-  (error) => {
-    console.error("[API] 请求配置错误", error);
-    return Promise.reject(error);
-  },
-);
-
-// 请求拦截器 2：开始加载状态
-instance.interceptors.request.use(
-  (config) => {
-    startLoading();
-    return config;
-  },
-  (error) => Promise.reject(error),
-);
-
-// 响应拦截器 1：记录日志
 instance.interceptors.response.use(
   (response) => {
+    document.dispatchEvent(new CustomEvent("api:request-end"));
     if (import.meta.env.DEV) {
-      console.debug(
-        `[API] ← ${response.config.method?.toUpperCase()} ${response.config.url}`,
-        response.data,
-      );
+      console.debug(`[API] ← ${response.config.url} ${response.status}`);
+    }
+    if (response.config.url?.startsWith(`${pinAdminRoot}/`) && response.data?.success === false) {
+      const { code, message, error } = response.data as ApiResponse<unknown>;
+      const status = code === undefined ? undefined : pinBusinessStatuses[code];
+      const sessionId = requestSessions.get(response.config);
+      if (status === 401 && sessionId !== undefined) useAuthStore.getState().expireSession(sessionId);
+      const description = Array.isArray(message) ? message.join("、") : message;
+      throw new ApiRequestError(description || error || "请求失败", status);
     }
     return response;
   },
-  (error) => {
-    if (import.meta.env.DEV) {
-      console.debug(
-        `[API] ← ${error.config?.method?.toUpperCase()} ${error.config?.url}`,
-        error.message,
-      );
-    }
-    return Promise.reject(error);
-  },
-);
-
-// 响应拦截器 2：统一错误处理
-instance.interceptors.response.use(
-  (response) => response,
-  async (error: AxiosError<ApiResponse<unknown>>) => {
-    stopLoading();
-
+  (error: AxiosError<ApiResponse<unknown>>) => {
+    document.dispatchEvent(new CustomEvent("api:request-end"));
     const status = error.response?.status;
-    let message = error.message;
-
-    switch (status) {
-      case 401:
-        message = "登录已过期，请重新登录";
-        localStorage.removeItem("app:auth");
-        window.dispatchEvent(new CustomEvent("auth:expired"));
-        break;
-      case 403:
-        message = "没有权限访问该资源";
-        break;
-      case 404:
-        message = "请求的资源不存在";
-        break;
-      case 500:
-        message = "服务器内部错误";
-        break;
-      case 502:
-      case 503:
-        message = "服务暂时不可用";
-        break;
-      default:
-        if (error.response?.data?.error) {
-          message = error.response.data.error;
-        }
+    const sessionId = error.config && requestSessions.get(error.config);
+    if (status === 401 && sessionId !== undefined) {
+      useAuthStore.getState().expireSession(sessionId);
+      return Promise.reject(new ApiRequestError("登录已过期，请重新登录", status));
     }
 
-    const err = new Error(message) as Error & { status?: number };
-    if (status !== undefined) {
-      err.status = status;
-    }
-    return Promise.reject(err);
-  },
-);
-
-// 响应拦截器 3：停止加载状态
-instance.interceptors.response.use(
-  (response) => {
-    stopLoading();
-    return response;
-  },
-  (error) => {
-    stopLoading();
-    return Promise.reject(error);
+    const message = error.response?.data?.error
+      || (status !== undefined ? statusMessages[status] : undefined)
+      || error.message;
+    return Promise.reject(new ApiRequestError(message, status));
   },
 );
 
@@ -149,8 +118,8 @@ export const api = {
     return instance.get<ApiResponse<T>>(url).then((res) => res.data);
   },
 
-  post<T>(url: string, data?: unknown) {
-    return instance.post<ApiResponse<T>>(url, data).then((res) => res.data);
+  post<T>(url: string, data?: unknown, options?: RequestOptions) {
+    return instance.post<ApiResponse<T>>(url, data, options).then((res) => res.data);
   },
 
   put<T>(url: string, data?: unknown) {

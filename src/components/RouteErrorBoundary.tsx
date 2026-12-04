@@ -1,47 +1,69 @@
 import { Component, type ReactNode, type ErrorInfo } from "react";
+import { Button, Result } from "antd";
 
 interface RouteErrorBoundaryProps {
   children: ReactNode;
-  fallback: (error: Error, reset: () => void) => ReactNode;
-  onError?: (error: Error) => void;
   resetKey?: string;
 }
 
 interface RouteErrorBoundaryState {
-  error: Error | null;
+  errorMessage: string | null;
+  resetKey?: string;
 }
 
 export class RouteErrorBoundary extends Component<
   RouteErrorBoundaryProps,
   RouteErrorBoundaryState
 > {
-  state: RouteErrorBoundaryState = { error: null };
+  state: RouteErrorBoundaryState = {
+    errorMessage: null,
+    resetKey: this.props.resetKey,
+  };
 
-  static getDerivedStateFromError(error: Error): RouteErrorBoundaryState {
-    return { error };
+  static getDerivedStateFromProps(
+    { resetKey }: RouteErrorBoundaryProps,
+    state: RouteErrorBoundaryState,
+  ): RouteErrorBoundaryState | null {
+    return resetKey === state.resetKey ? null : { errorMessage: null, resetKey };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    this.props.onError?.(error);
+  static getDerivedStateFromError(error: unknown) {
+    const message = error instanceof Error ? error.message : error;
+    return {
+      errorMessage: typeof message === "string" && message
+        ? message
+        : "发生未知错误，请稍后再试",
+    };
+  }
+
+  componentDidCatch(error: unknown, info: ErrorInfo) {
     if (import.meta.env.DEV) {
       console.error("[RouteErrorBoundary]", error, info.componentStack);
     }
   }
 
-  componentDidUpdate(prevProps: RouteErrorBoundaryProps) {
-    if (this.state.error && prevProps.resetKey !== this.props.resetKey) {
-      this.setState({ error: null });
-    }
-  }
-
-  reset = () => {
-    this.setState({ error: null });
+  private reset = () => {
+    this.setState({ errorMessage: null });
   };
 
   render() {
-    if (this.state.error) {
-      return this.props.fallback(this.state.error, this.reset);
-    }
-    return this.props.children;
+    const { errorMessage } = this.state;
+    if (errorMessage === null) return this.props.children;
+
+    return (
+      <Result
+        status="error"
+        title="页面加载失败"
+        subTitle={errorMessage}
+        extra={[
+          <Button key="retry" type="primary" onClick={this.reset}>
+            重试
+          </Button>,
+          <Button key="reload" onClick={() => window.location.reload()}>
+            刷新页面
+          </Button>,
+        ]}
+      />
+    );
   }
 }

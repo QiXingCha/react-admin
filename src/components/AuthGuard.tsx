@@ -1,51 +1,49 @@
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
-import useAuth from "@/hooks/useAuth";
+import { canAccess } from "@/routes/permission";
+import { useAuthStore } from "@/stores/authStore";
+import { HOME_TAB_PATH } from "@/stores/tabsStore";
+import type { RouteMeta } from "@/types";
 
 interface AuthGuardProps {
-  /** 是否要求已登录，默认 true */
-  requiresAuth?: boolean;
-  /** 访问该节点所需角色（任一即可） */
-  roles?: string[];
+  policy?: RouteMeta;
   children: ReactNode;
 }
 
-/**
- * 路由守卫：
- * - 未登录访问受保护路由 → 跳到 /login
- * - 已登录访问 /login → 跳到 /dashboard
- * - 已登录但角色不足 → 跳到 /403
- */
-export function AuthGuard({
-  requiresAuth = true,
-  roles,
-  children,
-}: AuthGuardProps) {
-  const { isLoggedIn, hasRole, initialized } = useAuth();
-  const location = useLocation();
+const loginPath = /^\/login\/*$/i;
 
-  if (!initialized) return null;
+function getLoginReturnPath(from: unknown) {
+  if (typeof from !== "string" || !from.startsWith("/")) return HOME_TAB_PATH;
 
-  if (!requiresAuth) {
-    if (isLoggedIn && location.pathname === "/login") {
-      return <Navigate to="/dashboard" replace />;
+  try {
+    const { origin } = window.location;
+    const target = new URL(from, origin);
+    if (target.origin !== origin || loginPath.test(target.pathname)) {
+      return HOME_TAB_PATH;
     }
-    return <>{children}</>;
+    if (target.pathname.startsWith("//")) return HOME_TAB_PATH;
+    return target.pathname + target.search + target.hash;
+  } catch {
+    return HOME_TAB_PATH;
+  }
+}
+
+export function AuthGuard({ policy, children }: AuthGuardProps) {
+  const user = useAuthStore((state) => (state.token ? state.user : null));
+  const location = useLocation();
+  if (user && loginPath.test(location.pathname)) {
+    return <Navigate to={getLoginReturnPath(location.state?.from)} replace />;
   }
 
-  if (!isLoggedIn) {
-    return (
-      <Navigate
-        to="/login"
-        replace
-        state={{ from: location.pathname + location.search }}
-      />
-    );
-  }
+  if (canAccess(user, policy)) return children;
 
-  if (roles && roles.length > 0 && !hasRole(roles)) {
-    return <Navigate to="/403" replace />;
-  }
+  if (user) return <Navigate to="/403" replace />;
 
-  return <>{children}</>;
+  return (
+    <Navigate
+      to="/login"
+      replace
+      state={{ from: location.pathname + location.search + location.hash }}
+    />
+  );
 }

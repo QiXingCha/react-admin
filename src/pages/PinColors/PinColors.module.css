@@ -1,0 +1,42 @@
+.groupFilter {
+  width: 160px;
+  max-width: 100%;
+}
+
+.swatchGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr));
+  gap: 12px;
+  list-style: none;
+  padding: 0 20px 20px;
+}
+
+.swatch {
+  overflow: hidden;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: 10px;
+}
+
+.sample { height: 62px; }
+
+.copy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 8px;
+  border: 0;
+  background: var(--color-bg-container);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.copy:hover { background: var(--color-bg-layout); }
+.copy:focus-visible { outline-offset: -3px; }
+.copy strong { color: var(--color-text-primary); }
+.copy span:last-child { margin-inline-start: auto; }
+.pagination { padding: 0 20px 20px; justify-content: flex-end; }
+.empty { padding: 34px 20px 44px; }

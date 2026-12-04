@@ -1,18 +1,17 @@
 .layout {
-    height: 100vh;
+    height: 100dvh;
     overflow: hidden;
 }
 
 .sider {
-    background: #fff !important;
+    background: var(--color-bg-container) !important;
     position: fixed !important;
     left: 0;
     top: 0;
     bottom: 0;
     z-index: 100;
     overflow: hidden;
-    border-right: 1px solid #eee;
-    /* padding-right: 10px; */
+    border-right: 1px solid var(--color-border-secondary);
 }
 
 .sider :global(.ant-layout-sider-children) {
@@ -21,25 +20,46 @@
 }
 
 .logo {
-    height: 56px;
+    margin: 14px 12px 12px;
+    min-height: 50px;
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 10px;
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+    padding: 4px;
     flex-shrink: 0;
 }
 
-.logoText {
-    color: var(--color-text-primary);
-    font-size: 16px;
-    font-weight: 600;
-    letter-spacing: 0.5px;
+.logo img {
+    flex: 0 0 auto;
+    border-radius: 10px;
+}
+
+.logo strong,
+.logo small {
+    display: block;
     white-space: nowrap;
 }
 
-.logoIcon {
-    color: var(--color-primary);
-    font-size: 20px;
-    font-weight: 700;
+.logo strong {
+    color: var(--color-text-primary);
+    font-size: 19px;
+    line-height: 1.2;
+}
+
+.logo small {
+    margin-top: 3px;
+    color: var(--color-text-secondary);
+    font-size: 11px;
+}
+
+.sider:global(.ant-layout-sider-collapsed) .logo {
+    justify-content: center;
+    margin-inline: 6px;
 }
 
 .menu {
@@ -48,24 +68,46 @@
     overflow-x: hidden;
     border-inline-end: none !important;
     background: transparent;
-    padding: 8px 0;
+    padding: 0 7px;
 }
-/* 
-.menu :global(.ant-menu-item) {
-    margin: 4px 8px;
-    border-radius: 6px;
+
+.menu :global(.ant-menu-item-group-title) {
+    margin-top: 11px;
+    color: var(--color-text-secondary);
+    font-size: 12px;
 }
 
 .menu :global(.ant-menu-item-selected) {
-    background: var(--color-primary) !important;
-    color: #fff !important;
-} */
+    font-weight: 650;
+}
+
+.menu:global(.ant-menu-inline-collapsed) {
+    width: 100%;
+    padding-inline: 4px;
+}
+
+.workspace {
+    margin: 12px;
+    padding: 11px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    white-space: nowrap;
+    border-radius: 9px;
+    background: #faf2ea;
+    color: var(--color-text-secondary);
+    font-size: 12px;
+}
+
+.workspaceIcon {
+    color: var(--color-primary);
+}
 
 .mainLayout {
     background: var(--color-bg-layout);
-    min-height: 100vh;
+    min-height: 0;
     min-width: 0;
-    margin-left: 240px;
+    margin-left: 218px;
     transition: margin-left 0.2s ease-in-out;
     display: flex;
     flex-direction: column;
@@ -90,32 +132,21 @@
     display: flex;
     align-items: center;
     gap: 4px;
+    flex-shrink: 0;
 }
 
 .content {
     position: relative;
     background: var(--color-bg-layout);
-    padding: 12px;
-    overflow-x: clip;
-    overflow-y: auto;
+    overflow: clip;
     flex: 1;
     min-height: 0;
     min-width: 0;
-    scrollbar-gutter: stable;
-}
-
-.content :global(.ant-layout-content) {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
 }
 
 .loadingOverlay {
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -134,17 +165,40 @@
     }
 }
 
-.keepAliveContent {
-    padding: 24px;
-    background: var(--color-bg-layout);
-    overflow-y: auto;
-    flex: 1;
+.routeViewport {
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
 }
 
-.transitionWrapper {
-    position: relative;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
+.routePage {
+    height: 100%;
+    padding: clamp(12px, 2vw, 28px);
+    overflow: hidden auto;
+    scrollbar-gutter: stable;
+}
+
+@media (max-width: 767px) {
+    .mainLayout {
+        margin-left: 64px;
+    }
+
+    .sider:not(:global(.ant-layout-sider-collapsed)) {
+        box-shadow: 12px 0 36px #3e2a2024;
+        z-index: 101;
+    }
+
+    .routePage {
+        scrollbar-gutter: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mainLayout {
+        transition: none;
+    }
+
+    .loadingOverlay {
+        animation: none;
+    }
 }

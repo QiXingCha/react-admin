@@ -1,215 +1,135 @@
 import { create } from "zustand";
-import type { Tab, TabContextState, TabContextActions } from "@/types";
+import type { Tab, TabContextActions, TabContextState } from "@/types";
 
-const MAX_TABS = 20;
+export const HOME_TAB_PATH = "/dashboard";
+const MAX_OPEN_TABS = 20;
+const MAX_CACHED_TABS = 8;
 
 interface TabItem extends Tab {
   lastTime: number;
 }
 
 interface TabsState extends TabContextState {
+  tabs: TabItem[];
   cachedKeys: string[];
 }
 
-type TabsAction =
-  | { type: "ADD_TAB"; payload: Tab }
-  | { type: "REMOVE_TAB"; payload: string }
-  | { type: "SET_ACTIVE_TAB"; payload: string }
-  | { type: "CLEAR_CACHE"; payload: string }
-  | { type: "CLEAR_ALL_CACHE" }
-  | { type: "RESET_TABS" };
+export type TabsStore = TabsState & TabContextActions;
 
 function createInitialState(): TabsState {
-  const now = Date.now();
   return {
     tabs: [
       {
-        key: "/dashboard",
-        title: "首页",
-        path: "/dashboard",
+        key: HOME_TAB_PATH,
+        title: "运营概览",
+        path: HOME_TAB_PATH,
         closable: false,
-        lastTime: now,
+        lastTime: Date.now(),
       },
     ],
-    activeTabKey: "/dashboard",
-    cachedKeys: ["/dashboard"],
+    activeTabKey: HOME_TAB_PATH,
+    cachedKeys: [HOME_TAB_PATH],
   };
 }
 
-const initialState: TabsState = createInitialState();
-
-function tabsReducer(state: TabsState, action: TabsAction): TabsState {
-  switch (action.type) {
-    case "ADD_TAB": {
-      const existsTab = state.tabs.find((t) => t.key === action.payload.key);
-      if (existsTab) {
-        return {
-          ...state,
-          activeTabKey: action.payload.key,
-        };
-      }
-
-      let newTabs: TabItem[] = state.tabs.map((t) => ({
-        ...t,
-        lastTime: t.lastTime || Date.now(),
-      }));
-      const newCacheKeys = [...state.cachedKeys];
-
-      if (
-        !action.payload.closable &&
-        !newCacheKeys.includes(action.payload.key)
-      ) {
-        newCacheKeys.push(action.payload.key);
-      }
-
-      if (newTabs.length >= MAX_TABS) {
-        const closableTabs = newTabs.filter((t) => t.closable !== false);
-        if (closableTabs.length > 0) {
-          const oldestClosable = closableTabs.reduce((prev, curr) =>
-            (prev.lastTime || 0) < (curr.lastTime || 0) ? prev : curr,
-          );
-          newTabs = newTabs.filter((t) => t.key !== oldestClosable.key);
-          const keyToRemove = oldestClosable.key;
-          if (newCacheKeys.includes(keyToRemove)) {
-            const idx = newCacheKeys.indexOf(keyToRemove);
-            newCacheKeys.splice(idx, 1);
-          }
-        }
-      }
-
-      newTabs.push({
-        ...action.payload,
-        lastTime: Date.now(),
-        closable: action.payload.closable !== false,
-      });
-
-      if (!newCacheKeys.includes(action.payload.key)) {
-        newCacheKeys.push(action.payload.key);
-      }
-
-      return {
-        ...state,
-        tabs: newTabs,
-        activeTabKey: action.payload.key,
-        cachedKeys: newCacheKeys,
-      };
+function getOldestClosableTab(tabs: TabItem[]) {
+  return tabs.reduce<TabItem | undefined>((oldest, tab) => {
+    if (tab.closable !== false && (!oldest || tab.lastTime < oldest.lastTime)) {
+      return tab;
     }
+    return oldest;
+  }, undefined);
+}
 
-    case "REMOVE_TAB": {
-      const targetIndex = state.tabs.findIndex((t) => t.key === action.payload);
-      const newTabs = state.tabs.filter((t) => t.key !== action.payload);
-      const newCacheKeys = state.cachedKeys.filter((k) => k !== action.payload);
-
-      let newActiveKey = state.activeTabKey;
-      if (state.activeTabKey === action.payload) {
-        const rightTab = state.tabs[targetIndex + 1];
-        const leftTab = state.tabs[targetIndex - 1];
-        newActiveKey = rightTab?.key || leftTab?.key || "/dashboard";
-      }
-
-      return {
-        ...state,
-        tabs: newTabs,
-        activeTabKey: newActiveKey,
-        cachedKeys: newCacheKeys,
-      };
-    }
-
-    case "SET_ACTIVE_TAB": {
-      const newTabs = state.tabs.map((t) =>
-        t.key === action.payload ? { ...t, lastTime: Date.now() } : t,
-      );
-      return {
-        ...state,
-        tabs: newTabs,
-        activeTabKey: action.payload,
-      };
-    }
-
-    case "CLEAR_CACHE": {
-      return {
-        ...state,
-        cachedKeys: state.cachedKeys.filter((k) => k !== action.payload),
-      };
-    }
-
-    case "CLEAR_ALL_CACHE": {
-      return {
-        ...state,
-        cachedKeys: state.tabs
-          .filter((t) => t.closable === false)
-          .map((t) => t.key),
-      };
-    }
-
-    case "RESET_TABS":
-      return createInitialState();
-
-    default:
-      return state;
+function retainTab(cachedKeys: string[], tabs: TabItem[], tab: TabItem) {
+  if (tab.cacheable === false) {
+    return cachedKeys.includes(tab.key)
+      ? cachedKeys.filter((key) => key !== tab.key)
+      : cachedKeys;
   }
+
+  if (cachedKeys.at(-1) === tab.key) return cachedKeys;
+
+  const nextKeys = cachedKeys.filter((key) => key !== tab.key);
+  if (nextKeys.length >= MAX_CACHED_TABS) {
+    const victim = nextKeys.findIndex((key) =>
+      tabs.some((entry) => entry.key === key && entry.closable !== false),
+    );
+    if (victim === -1) return cachedKeys;
+    nextKeys.splice(victim, 1);
+  }
+  return [...nextKeys, tab.key];
 }
 
-export type TabsStore = TabsState &
-  TabContextActions & { resetTabs: () => void };
+function visitTab(state: TabsState, tab: Tab): TabsState {
+  const existing = state.tabs.find((entry) => entry.key === tab.key);
+  let { tabs, cachedKeys } = state;
 
-function slice(s: TabsState): TabsState {
+  if (!existing && tabs.length >= MAX_OPEN_TABS) {
+    const victim = getOldestClosableTab(tabs);
+    if (!victim) return { ...state, activeTabKey: tab.key };
+    tabs = tabs.filter((entry) => entry.key !== victim.key);
+    cachedKeys = cachedKeys.filter((key) => key !== victim.key);
+  }
+
+  const nextTab = {
+    ...existing,
+    ...tab,
+    lastTime: Math.max(Date.now(), ...tabs.map((entry) => entry.lastTime + 1)),
+  };
+  tabs = existing
+    ? tabs.map((entry) => (entry.key === nextTab.key ? nextTab : entry))
+    : [...tabs, nextTab];
+
   return {
-    tabs: s.tabs,
-    activeTabKey: s.activeTabKey,
-    cachedKeys: s.cachedKeys,
+    tabs,
+    activeTabKey: nextTab.key,
+    cachedKeys: retainTab(cachedKeys, tabs, nextTab),
   };
 }
 
-export const useTabsStore = create<TabsStore>((set) => ({
-  ...initialState,
-  addTab: (tab) =>
-    set((s) => {
-      const next = tabsReducer(slice(s), { type: "ADD_TAB", payload: tab });
-      return {
-        tabs: next.tabs,
-        activeTabKey: next.activeTabKey,
-        cachedKeys: next.cachedKeys,
-      };
-    }),
-  removeTab: (key) =>
-    set((s) => {
-      const next = tabsReducer(slice(s), { type: "REMOVE_TAB", payload: key });
-      return {
-        tabs: next.tabs,
-        activeTabKey: next.activeTabKey,
-        cachedKeys: next.cachedKeys,
-      };
-    }),
+export const useTabsStore = create<TabsStore>((set, get) => ({
+  ...createInitialState(),
+  addTab: (tab) => set((state) => visitTab(state, tab)),
   setActiveTab: (key) =>
-    set((s) => {
-      const next = tabsReducer(slice(s), {
-        type: "SET_ACTIVE_TAB",
-        payload: key,
-      });
-      return {
-        tabs: next.tabs,
-        activeTabKey: next.activeTabKey,
-        cachedKeys: next.cachedKeys,
-      };
+    set((state) => {
+      const tab = state.tabs.find((entry) => entry.key === key);
+      return tab ? visitTab(state, tab) : { activeTabKey: key };
     }),
+  removeTab: (key) => {
+    get().removeTabs([key]);
+  },
+  removeTabs: (keys, activeTabKey = get().activeTabKey) => {
+    const state = get();
+    const removed = new Set(
+      state.tabs.filter((tab) => tab.closable !== false && keys.includes(tab.key))
+        .map((tab) => tab.key),
+    );
+    if (removed.size === 0) return;
+
+    const tabs = state.tabs.filter((tab) => !removed.has(tab.key));
+    let nextTab: Tab | undefined;
+    if (removed.has(activeTabKey)) {
+      const index = state.tabs.findIndex((tab) => tab.key === activeTabKey);
+      const survives = (tab: Tab) => !removed.has(tab.key);
+      nextTab = state.tabs.slice(index + 1).find(survives)
+        ?? state.tabs.slice(0, index).reverse().find(survives);
+    }
+
+    set({
+      tabs,
+      activeTabKey: nextTab?.key ?? activeTabKey,
+      cachedKeys: state.cachedKeys.filter((key) => !removed.has(key)),
+    });
+    return nextTab;
+  },
   clearCache: (key) =>
-    set((s) => {
-      const next = tabsReducer(slice(s), { type: "CLEAR_CACHE", payload: key });
-      return {
-        tabs: next.tabs,
-        activeTabKey: next.activeTabKey,
-        cachedKeys: next.cachedKeys,
-      };
-    }),
+    set((state) => ({ cachedKeys: state.cachedKeys.filter((entry) => entry !== key) })),
   clearAllCache: () =>
-    set((s) => {
-      const next = tabsReducer(slice(s), { type: "CLEAR_ALL_CACHE" });
-      return {
-        tabs: next.tabs,
-        activeTabKey: next.activeTabKey,
-        cachedKeys: next.cachedKeys,
-      };
-    }),
+    set((state) => ({
+      cachedKeys: state.cachedKeys.filter((key) =>
+        state.tabs.some((tab) => tab.key === key && tab.closable === false),
+      ),
+    })),
   resetTabs: () => set(createInitialState()),
 }));
