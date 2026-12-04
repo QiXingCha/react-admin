@@ -1,0 +1,58 @@
+.viewport {
+  display: grid;
+  min-height: min(460px, 70dvh);
+  padding-block: 20px;
+  place-items: center;
+}
+
+:global(.ant-app) > .viewport,
+:global(#root) > .viewport {
+  min-height: 100dvh;
+  padding-inline: var(--page-gutter);
+}
+
+.panel {
+  width: min(100%, 480px);
+  padding: clamp(24px, 6vw, 44px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 16px;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--color-primary-text);
+  background: var(--color-primary-soft);
+  font-size: 24px;
+}
+
+.code {
+  margin-bottom: 4px;
+  color: var(--color-primary-text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel h1 {
+  margin: 0;
+  font-size: clamp(22px, 4vw, 27px);
+  font-weight: 680;
+  line-height: 1.24;
+}
+
+.description {
+  margin-top: 10px;
+  color: var(--color-text-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
+}

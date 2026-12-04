@@ -1,0 +1,94 @@
+.header {
+    background: var(--color-bg-container) !important;
+    padding: 0 var(--toolbar-gutter) !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--color-border-secondary);
+    height: 64px;
+    gap: 12px;
+    flex-shrink: 0;
+    line-height: normal;
+    z-index: 100;
+}
+
+.breadcrumb {
+    min-width: 0;
+}
+
+.breadcrumb :global(ol) {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+}
+
+.headerActions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.avatar:global(.ant-avatar) {
+    background: var(--color-primary-soft);
+    color: var(--color-primary-text);
+}
+
+.chevron { font-size: 10px; }
+
+.userInfo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    line-height: 1.5;
+    transition: background 0.2s;
+}
+
+@media (max-width: 600px) {
+    .headerActions {
+        gap: 3px;
+    }
+
+    .breadcrumb :global(ol > li:not(:last-child)) {
+        display: none;
+    }
+
+    .skinPicker:global(.ant-btn) {
+        width: 36px;
+        padding-inline: 0;
+    }
+
+    .skinPicker:global(.ant-btn) > span:last-child,
+    .tabLabel,
+    .userInfo > span:not(:first-child) {
+        display: none;
+    }
+
+    .userInfo {
+        padding: 4px;
+    }
+}
+
+.userInfo > span:nth-child(2) {
+    max-width: 16ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.userInfo:hover,
+.userInfo[aria-expanded="true"] {
+    background: var(--color-border-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .userInfo {
+        transition: none;
+    }
+}

@@ -1,0 +1,166 @@
+.hero {
+  display: grid;
+  align-items: center;
+  min-height: clamp(176px, 20vw, 260px);
+  margin-bottom: 24px;
+  padding: clamp(22px, 4vw, 54px);
+}
+
+.heroContent {
+  overflow-wrap: anywhere;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(29px, 4vw, 48px);
+  font-weight: 680;
+  line-height: 1.16;
+}
+
+.hero p {
+  margin-top: 11px;
+  color: var(--color-text-secondary);
+  font-size: clamp(14px, 1.5vw, 17px);
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.overview h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.shortcuts,
+.account {
+  padding: clamp(16px, 2.25vw, 26px);
+}
+
+.shortcuts ul {
+  margin: 12px 0 0;
+  list-style: none;
+}
+
+.shortcuts li + li {
+  border-top: 1px solid var(--color-border-secondary);
+}
+
+.shortcut {
+  display: flex;
+  width: 100%;
+  min-height: 66px;
+  align-items: center;
+  gap: 13px;
+  padding: 10px 4px;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.shortcut:hover {
+  background: var(--color-primary-soft);
+}
+
+.shortcutIcon {
+  display: grid;
+  width: 39px;
+  height: 39px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--color-primary-text);
+  background: var(--color-primary-soft);
+  font-size: 17px;
+}
+
+.shortcutText {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+}
+
+.shortcutText strong,
+.identity strong {
+  font-weight: 650;
+}
+
+.shortcutText small {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.arrow {
+  margin-inline-end: 4px;
+  color: var(--color-primary-text);
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+}
+
+.identity :global(.ant-avatar) {
+  flex-shrink: 0;
+  color: var(--color-primary-text);
+  background: var(--color-primary-soft);
+}
+
+.accountDetails {
+  display: grid;
+  gap: 11px;
+  margin: 17px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border-secondary);
+}
+
+.accountDetails > div {
+  display: grid;
+  grid-template-columns: 4em minmax(0, 1fr);
+  gap: 12px;
+}
+
+.accountDetails dt {
+  color: var(--color-text-secondary);
+}
+
+.accountDetails dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.accountDetails :global(.ant-tag) {
+  margin: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+
+@media (max-width: 850px) {
+  .overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .hero {
+    margin-bottom: 16px;
+  }
+
+  .overview {
+    gap: 16px;
+  }
+}

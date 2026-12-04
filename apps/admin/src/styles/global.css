@@ -1,0 +1,37 @@
+:root {
+  --radius-panel: 14px;
+  --page-gutter: clamp(20px, 3vw, 44px);
+  --color-primary-text: var(--color-primary);
+  --color-primary-active-text: var(--color-primary-active);
+  --color-on-primary: #fff;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  font-family: Inter, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5714;
+  color: var(--color-text-primary);
+  background: var(--color-bg-layout);
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+::selection {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary-text);
+  outline-offset: 3px;
+}

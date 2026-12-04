@@ -1,0 +1,49 @@
+.panel {
+  padding-block: clamp(12px, 2vw, 24px) 8px;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.identity strong {
+  font-weight: 650;
+}
+
+.identity small {
+  display: none;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--color-primary-text);
+  background: var(--color-primary-soft);
+}
+
+.roleId:global(.ant-tag) {
+  max-width: 100%;
+  margin: 0;
+  font-family: ui-monospace, monospace;
+  white-space: normal;
+}
+
+@media (max-width: 767px) {
+  .identity small {
+    display: block;
+  }
+}
+
+@media (max-width: 400px) {
+  .icon {
+    display: none;
+  }
+}

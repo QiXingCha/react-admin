@@ -1,0 +1,241 @@
+.container {
+  --control-border: var(--color-border);
+  --form-gutter: clamp(28px, 5vw, 80px);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1.07fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--form-gutter);
+  min-height: 100dvh;
+  padding: clamp(16px, 2vw, 28px);
+  background: var(--color-bg-layout);
+}
+
+.brandPanel {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+  min-height: 560px;
+  padding: clamp(32px, 4vw, 64px);
+  overflow: hidden;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: 20px;
+  background: var(--color-bg-container);
+}
+
+.brandTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.skinPicker:global(.ant-btn) {
+  flex-shrink: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.brandMark {
+  display: grid;
+  flex: 0 0 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: var(--color-primary-text);
+  font-size: 19px;
+}
+
+.brandTitle {
+  margin-bottom: 10px;
+  font-size: clamp(34px, 4vw, 56px);
+  font-weight: 650;
+  line-height: 1.13;
+}
+
+.brandDescription > p:last-child {
+  color: var(--color-text-secondary);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.loginPanel {
+  width: min(100%, 400px);
+  margin-inline: auto;
+  margin-block: 24px;
+}
+
+.heading {
+  margin-bottom: 32px;
+}
+
+.heading h1 {
+  margin-bottom: 8px;
+  font-size: clamp(30px, 3.5vw, 40px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.heading p {
+  color: var(--color-text-secondary);
+  font-size: 15px;
+}
+
+.form,
+.inputGroup {
+  display: grid;
+  min-width: 0;
+}
+
+.form {
+  gap: 20px;
+}
+
+.inputGroup {
+  gap: 8px;
+}
+
+.inputGroup label {
+  font-weight: 600;
+}
+
+.inputGroup .control {
+  min-height: 52px;
+  padding: 3px 14px;
+  border-color: var(--control-border);
+  border-radius: 9px;
+  background: var(--color-bg-container);
+  font-size: 16px;
+}
+
+.inputGroup .control:not(:focus-within):hover {
+  border-color: var(--color-text-secondary);
+}
+
+.inputGroup .control:focus-within {
+  border-color: var(--color-primary-text);
+  outline: 2px solid var(--color-primary-text);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.control :global(.ant-input-prefix) {
+  margin-inline-end: 10px;
+  color: var(--color-text-secondary);
+}
+
+.control input::placeholder {
+  color: var(--color-text-secondary);
+}
+
+.passwordToggle {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  margin-inline-end: -11px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.passwordToggle:not(:disabled):hover {
+  color: var(--color-primary-active-text);
+}
+
+.passwordToggle:disabled {
+  cursor: not-allowed;
+}
+
+.passwordToggle:focus-visible {
+  outline-offset: -4px;
+}
+
+.form .submit {
+  min-height: 52px;
+  margin-top: 4px;
+  border-radius: 9px;
+  box-shadow: none;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.form .submit:not(:disabled):is(:hover, :active) {
+  background-color: var(--color-primary-active);
+}
+
+.form .submit:focus-visible {
+  outline-color: var(--color-primary-text);
+  outline-offset: 3px;
+}
+
+.demo {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-bg-container);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.demo > :global(.anticon) {
+  margin-top: 3px;
+  color: var(--color-primary-text);
+  font-size: 16px;
+}
+
+.demoTitle {
+  margin-bottom: 2px;
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+@media (max-width: 800px) {
+  .container {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 0;
+    padding: 0;
+  }
+
+  .brandPanel {
+    min-height: 92px;
+    justify-content: center;
+    padding: 16px 24px;
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+
+  .brandDescription {
+    display: none;
+  }
+
+  .loginPanel {
+    width: min(calc(100% - 48px), 400px);
+    margin-block: clamp(28px, 7vh, 64px) 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inputGroup .control,
+  .form .submit {
+    transition: none;
+  }
+}

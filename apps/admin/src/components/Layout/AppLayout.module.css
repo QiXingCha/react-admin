@@ -1,0 +1,213 @@
+.layout {
+    --toolbar-gutter: 16px;
+
+    height: 100dvh;
+    overflow: hidden;
+}
+
+.sider {
+    background: var(--color-bg-container) !important;
+    position: fixed !important;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 100;
+    overflow: hidden;
+    border-right: 1px solid var(--color-border-secondary);
+}
+
+.sider :global(.ant-layout-sider-children) {
+    display: flex;
+    flex-direction: column;
+}
+
+.logo {
+    margin: 10px 14px 16px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+    padding: 4px;
+    flex-shrink: 0;
+}
+
+.logoMark {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: 19px;
+}
+
+.logo strong {
+    color: var(--color-text-primary);
+    font-size: 16px;
+    white-space: nowrap;
+}
+
+.sider:global(.ant-layout-sider-collapsed) .logo {
+    justify-content: center;
+    margin-inline: 6px;
+}
+
+.menu {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    border-inline-end: none !important;
+    background: transparent;
+    padding: 0 8px;
+}
+
+.menu :global(.ant-menu-item-group-title) {
+    margin-top: 14px;
+    color: var(--color-text-secondary);
+    font-size: 12px;
+}
+
+.menu :global(.ant-menu-item-selected) {
+    font-weight: 650;
+}
+
+.menu:global(.ant-menu-inline-collapsed) {
+    width: 100%;
+    padding-inline: 4px;
+}
+
+.workspace {
+    margin: 12px;
+    padding: 11px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    white-space: nowrap;
+    border-radius: 9px;
+    border: 1px solid var(--color-border-secondary);
+    background: var(--color-bg-layout);
+    color: var(--color-text-secondary);
+    font-size: 12px;
+}
+
+.workspaceIcon {
+    color: var(--color-primary-text);
+}
+
+.mainLayout {
+    background: var(--color-bg-layout);
+    min-height: 0;
+    min-width: 0;
+    margin-left: 218px;
+    transition: margin-left 0.2s ease-in-out;
+    display: flex;
+    flex-direction: column;
+    overflow-x: clip;
+}
+
+.mainLayoutCollapsed {
+    margin-left: 64px;
+}
+
+.tabBarWrapper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--color-bg-container);
+    border-bottom: 1px solid var(--color-border-secondary);
+    padding-inline-end: var(--toolbar-gutter);
+    flex-shrink: 0;
+}
+
+.tabBarActions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    padding-left: 10px;
+    border-left: 1px solid var(--color-border-secondary);
+}
+
+.content {
+    --content-background: #f5f5f5;
+
+    position: relative;
+    background: var(--content-background);
+    overflow: clip;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+}
+
+.loadingOverlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    background: var(--content-background);
+    animation: loadingOverlayFadeIn 160ms ease;
+}
+
+.routeViewport:has([data-page-loading]) > .loadingOverlay {
+    display: flex;
+}
+
+@keyframes loadingOverlayFadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.routeViewport {
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+}
+
+.routePage {
+    height: 100%;
+    padding: clamp(22px, 3vw, 40px) var(--page-gutter);
+    overflow: hidden auto;
+}
+
+@media (max-width: 767px) {
+    .layout {
+        --toolbar-gutter: 10px;
+    }
+
+    .mainLayout {
+        margin-left: 64px;
+    }
+
+    .sider:not(:global(.ant-layout-sider-collapsed)) {
+        box-shadow: 8px 0 28px color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+        z-index: 101;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mainLayout {
+        transition: none;
+    }
+
+    .loadingOverlay {
+        animation: none;
+    }
+}
+
+.sider:global(.ant-layout-sider-collapsed) .workspace {
+    justify-content: center;
+    margin-inline: 10px;
+    padding-inline: 8px;
+}

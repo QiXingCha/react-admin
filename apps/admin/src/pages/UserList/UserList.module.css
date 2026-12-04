@@ -1,0 +1,58 @@
+.toolbar {
+  padding: 16px clamp(12px, 2vw, 24px);
+}
+
+.search {
+  max-width: 340px;
+}
+
+.search :global(.ant-input-prefix) {
+  margin-inline-end: 8px;
+  color: var(--color-text-tertiary);
+}
+
+.userLink {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 11px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--color-text-primary);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.userLink:hover strong {
+  color: var(--color-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.avatar:global(.ant-avatar) {
+  flex-shrink: 0;
+  color: var(--color-primary-text);
+  background: var(--color-primary-soft);
+}
+
+.userLabel {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.userLabel strong {
+  font-weight: 650;
+}
+
+.userLabel small {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.arrow {
+  color: var(--color-primary-text);
+  font-size: 11px;
+}
