@@ -88,7 +88,7 @@
     gap: 9px;
     white-space: nowrap;
     border-radius: 9px;
-    background: var(--color-bg-layout);
+    background: #faf2ea;
     color: var(--color-text-secondary);
     font-size: 12px;
 }
@@ -145,7 +145,7 @@
     align-items: center;
     justify-content: center;
     z-index: 100;
-    background: rgba(245, 245, 245, 0.6);
+    background: rgb(250 246 241 / 60%);
     backdrop-filter: blur(2px);
     animation: loadingOverlayFadeIn 160ms ease;
 }
@@ -178,7 +178,7 @@
     }
 
     .sider:not(:global(.ant-layout-sider-collapsed)) {
-        box-shadow: 12px 0 36px #17243b24;
+        box-shadow: 12px 0 36px #3e2a2024;
         z-index: 101;
     }
 

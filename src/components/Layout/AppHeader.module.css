@@ -18,7 +18,7 @@
 }
 
 .avatar:global(.ant-avatar) {
-    background: var(--color-primary-soft);
+    background: #fbe6dd;
     color: var(--color-primary);
 }
 

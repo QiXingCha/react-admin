@@ -37,8 +37,8 @@
 }
 
 .tabItem[data-active] {
-  background: var(--color-primary-soft);
-  border-color: var(--color-border);
+  background: #fbf0e7;
+  border-color: #f0e0d3;
   color: var(--color-primary-active);
   font-weight: 600;
 }

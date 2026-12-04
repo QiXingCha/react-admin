@@ -22,6 +22,5 @@
 }
 
 .tableCard :global(.ant-table-thead > tr > th) {
-  background: var(--color-bg-layout);
   font-weight: 600;
 }

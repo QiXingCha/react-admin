@@ -45,7 +45,7 @@ function UserDetail() {
               label: "角色",
               children: (
                 <Space wrap>
-                  {profile.roles.map((role) => <Tag key={role} color="blue">{role}</Tag>)}
+                  {profile.roles.map((role) => <Tag key={role}>{role}</Tag>)}
                 </Space>
               ),
             },
