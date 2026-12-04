@@ -1,20 +1,15 @@
 import useSWR from "swr";
-import { pinEndpoints } from "@/features/pin/runtime";
-import { getCurrentUser } from "./auth";
+import { authEndpoints, getCurrentUser } from "./auth";
 import type { ApiRequestError } from "@/utils/api";
 import { fetcher } from "@/utils/swr";
 import type { UserInfo } from "@/types";
 
 export function useCurrentUser() {
-  return useSWR<UserInfo>(pinEndpoints.me, getCurrentUser);
-}
-
-function getUserList() {
-  return fetcher<UserInfo[]>("/api/users");
+  return useSWR<UserInfo>(authEndpoints.me, getCurrentUser);
 }
 
 export function useUserList() {
-  return useSWR<UserInfo[]>("/api/users", getUserList);
+  return useSWR<UserDetailData[]>("/api/users", fetcher);
 }
 
 export interface UserDetailData extends UserInfo {

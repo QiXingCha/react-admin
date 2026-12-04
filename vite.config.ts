@@ -48,10 +48,10 @@ function manualChunks(id: string): string | undefined {
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  const { PIN_API_TARGET } = loadEnv(mode, process.cwd(), "PIN_API_");
-  const proxy = mode === "demo" ? undefined : {
-    "/api/pin-admin": { target: PIN_API_TARGET || "https://www.satomiishihara.cn", changeOrigin: true },
-  };
+  const { API_PROXY_TARGET } = loadEnv(mode, process.cwd(), "API_PROXY_");
+  const proxy = API_PROXY_TARGET
+    ? { "/api": { target: API_PROXY_TARGET, changeOrigin: true } }
+    : undefined;
 
   return {
     server: { proxy },

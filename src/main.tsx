@@ -1,10 +1,10 @@
 import { createRoot } from "react-dom/client";
 import { Button, Result } from "antd";
 import App from "./App";
-import { pinAdminDemo } from "@/features/pin/runtime";
+import { isDemo } from "@/config/app";
 
 async function enableMocking() {
-  if (pinAdminDemo) {
+  if (import.meta.env.DEV && isDemo) {
     const { worker } = await import("./mocks");
     return worker.start({
       onUnhandledRequest: "bypass",

@@ -16,12 +16,12 @@ import {
   DownOutlined,
 } from "@ant-design/icons";
 import { useRouteNavigate } from "@/hooks/useRouteNavigate";
-import { accessPolicies, canAccess } from "@/routes/permission";
+import type { RouteConfig } from "@/types";
 import { useAuthStore } from "@/stores/authStore";
 import styles from "./AppHeader.module.css";
 
 const { Header } = Layout;
-const logoutMenuItems: MenuProps["items"] = [
+const logoutMenuItems: NonNullable<MenuProps["items"]> = [
   {
     key: "logout",
     icon: <LogoutOutlined />,
@@ -29,19 +29,15 @@ const logoutMenuItems: MenuProps["items"] = [
     danger: true,
   },
 ];
-const settingsMenuItems: MenuProps["items"] = [
-  { key: "settings", icon: <SettingOutlined />, label: "系统设置" },
-  { type: "divider" },
-  ...logoutMenuItems,
-];
 
 interface AppHeaderProps {
   breadcrumbItems: { title: string }[];
   tabMenuItems: NonNullable<MenuProps["items"]>;
   onOpenTab: (path: string) => void;
+  settingsRoute?: RouteConfig;
 }
 
-export function AppHeader({ breadcrumbItems, tabMenuItems, onOpenTab }: AppHeaderProps) {
+export function AppHeader({ breadcrumbItems, tabMenuItems, onOpenTab, settingsRoute }: AppHeaderProps) {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -49,8 +45,12 @@ export function AppHeader({ breadcrumbItems, tabMenuItems, onOpenTab }: AppHeade
   const tabMenuId = useId();
   const { modal } = App.useApp();
   const navigate = useRouteNavigate();
-  const userMenuItems = canAccess(user, accessPolicies.systemView)
-    ? settingsMenuItems
+  const userMenuItems: MenuProps["items"] = settingsRoute
+    ? [
+        { key: "settings", icon: <SettingOutlined />, label: settingsRoute.meta?.title ?? "系统设置" },
+        { type: "divider" },
+        ...logoutMenuItems,
+      ]
     : logoutMenuItems;
 
   const handleMenuClick: MenuProps["onClick"] = ({ key }) => {
@@ -63,8 +63,8 @@ export function AppHeader({ breadcrumbItems, tabMenuItems, onOpenTab }: AppHeade
         okButtonProps: { danger: true },
         onOk: logout,
       });
-    } else if (key === "settings") {
-      navigate("/settings");
+    } else if (key === "settings" && settingsRoute) {
+      navigate(settingsRoute.path);
     }
   };
 

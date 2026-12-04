@@ -4,7 +4,7 @@ import { Routes, Route, Navigate } from "react-router";
 import { getCurrentUser } from "@/api/auth";
 import { AuthGuard } from "@/components/AuthGuard";
 import useAuth from "@/hooks/useAuth";
-import { HOME_TAB_PATH } from "@/stores/tabsStore";
+import { appConfig } from "@/config/app";
 import type { RouteConfig, UserInfo } from "@/types";
 import { appRoutes } from "./routes";
 import { filterAccessibleRoutes } from "./permission";
@@ -25,7 +25,7 @@ function renderRoutes(routes: RouteConfig[], user: UserInfo | null) {
         }
       >
         {route.name === "AppLayout" && (
-          <Route index element={<Navigate to={HOME_TAB_PATH} replace />} />
+          <Route index element={<Navigate to={appConfig.home.path} replace />} />
         )}
         {children && renderRoutes(children, user)}
       </Route>

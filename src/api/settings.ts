@@ -1,25 +1,26 @@
-import useSWR, { useSWRConfig } from 'swr';
-import { fetcher } from '@/utils/swr';
-import { api } from '@/utils/api';
+import useSWR, { useSWRConfig } from "swr";
+import { fetcher } from "@/utils/swr";
+import { api } from "@/utils/api";
 
 export interface Settings {
   siteName: string;
-  logo?: string;
-  theme: string;
+  contactEmail: string;
 }
 
+const settingsPath = "/api/settings";
+
 export function useSettings() {
-  return useSWR<Settings>('/api/settings', fetcher);
+  return useSWR<Settings>(settingsPath, fetcher);
 }
 
 export function useUpdateSettings() {
   const { mutate } = useSWRConfig();
 
-  return async (data: Partial<Settings>) => {
-    const res = await api.put<Settings>('/api/settings', data);
-    if (res.success && res.data) {
-      mutate('/api/settings', res.data, false);
+  return async (data: Settings) => {
+    const response = await api.put<Settings>(settingsPath, data);
+    if (!response.success || !response.data) {
+      throw new Error(response.error ?? "保存设置失败");
     }
-    return res;
+    await mutate(settingsPath, response.data, { revalidate: false });
   };
 }

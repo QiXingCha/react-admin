@@ -1,3 +1,5 @@
+import type { Params } from "react-router";
+
 export interface Tab {
   key: string;
   title: string;
@@ -27,6 +29,8 @@ export interface RouteMeta {
   title: string;
   icon?: React.ReactNode;
   menuGroup?: string;
+  /** 可根据路由参数生成独立的标签标题 */
+  tabTitle?: (params: Params) => string;
   closable?: boolean;
   hideInMenu?: boolean;
   hideInTabs?: boolean;

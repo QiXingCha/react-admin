@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目概述
 
-React 19 + Vite + TypeScript 后台管理系统，包含基于角色的路由、持久化标签页导航和中文本地化。使用 Ant Design 6 作为 UI 库，`keepalive-for-react` 实现标签页缓存。
+React 19 + Vite + TypeScript 后台管理系统，包含基于角色的路由、多标签页导航和中文本地化。使用 Ant Design 6 作为 UI 库，`keepalive-for-react` 实现标签页缓存。
 
 ## 常用命令
 
@@ -28,10 +28,10 @@ pnpm preview  # 预览生产构建
 3. 登出或当前会话收到 401 时重置认证状态、标签页和 SWR 缓存。
 4. `canAccess()` 优先检查权限码，对尚未返回权限码的认证服务兼容角色规则。
 
-### 标签页持久化
+### 多标签页与缓存
 
 `tabsStore` 通过 `keepalive-for-react` 管理带缓存的标签栏：
-- 最多 20 个标签，达到上限时 LRU 淘汰
+- 默认最多 20 个标签、8 个缓存实例，达到上限时按最近访问顺序淘汰
 - 不可关闭的标签（如 Dashboard）不会被淘汰
 - `KeepAliveContext` 提供 `aliveRef` 用于刷新操作
 
@@ -43,7 +43,9 @@ pnpm preview  # 预览生产构建
 |------|------|
 | `src/App.tsx` | 根组件（ConfigProvider + BrowserRouter + 路由） |
 | `src/routes/routes.tsx` | 完整路由定义与权限策略 |
-| `src/routes/permission.ts` | 权限判定和路由投影 |
+| `src/config/app.ts` | 应用名称、首页、缓存上限和存储命名空间 |
+| `src/config/access.ts` | 示例权限码和权限规则 |
+| `src/routes/permission.ts` | 权限判定和路由过滤 |
 | `src/routes/index.tsx` | 路由渲染（含懒加载和 AuthGuard） |
 | `src/stores/authStore.ts` | 会话校验、持久化和过期清理 |
 | `src/stores/tabsStore.ts` | 标签页状态与缓存 key |

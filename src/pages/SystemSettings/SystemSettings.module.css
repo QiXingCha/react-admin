@@ -13,24 +13,3 @@
   color: var(--color-text-primary);
   margin: 0 0 4px 0;
 }
-
-.subtitle {
-  font-size: 14px;
-  color: var(--color-text-tertiary);
-  margin: 0;
-}
-
-.tabs :global(.ant-tabs-nav) {
-  margin-bottom: 24px;
-}
-
-.formCard {
-  border-radius: 8px;
-}
-
-.sectionTitle {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  margin-bottom: 16px;
-}

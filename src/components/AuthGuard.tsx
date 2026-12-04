@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import { canAccess } from "@/routes/permission";
 import { useAuthStore } from "@/stores/authStore";
-import { HOME_TAB_PATH } from "@/stores/tabsStore";
+import { appConfig } from "@/config/app";
 import type { RouteMeta } from "@/types";
 
 interface AuthGuardProps {
@@ -13,18 +13,18 @@ interface AuthGuardProps {
 const loginPath = /^\/login\/*$/i;
 
 function getLoginReturnPath(from: unknown) {
-  if (typeof from !== "string" || !from.startsWith("/")) return HOME_TAB_PATH;
+  if (typeof from !== "string" || !from.startsWith("/")) return appConfig.home.path;
 
   try {
     const { origin } = window.location;
     const target = new URL(from, origin);
     if (target.origin !== origin || loginPath.test(target.pathname)) {
-      return HOME_TAB_PATH;
+      return appConfig.home.path;
     }
-    if (target.pathname.startsWith("//")) return HOME_TAB_PATH;
+    if (target.pathname.startsWith("//")) return appConfig.home.path;
     return target.pathname + target.search + target.hash;
   } catch {
-    return HOME_TAB_PATH;
+    return appConfig.home.path;
   }
 }
 

@@ -1,22 +1,23 @@
 :root {
   /* Primary */
-  --color-primary: #b74733;
-  --color-primary-hover: #cb573e;
-  --color-primary-active: #963d2d;
+  --color-primary: #2658c5;
+  --color-primary-hover: #3168dc;
+  --color-primary-active: #1d469f;
+  --color-primary-soft: #e8effd;
 
   /* Background */
-  --color-bg-layout: #faf6f1;
+  --color-bg-layout: #f4f7fb;
   --color-bg-container: #ffffff;
   --color-bg-tabs: #ffffff;
 
   /* Text */
-  --color-text-primary: #2d2521;
-  --color-text-secondary: #6f625a;
-  --color-text-tertiary: #817269;
+  --color-text-primary: #17243b;
+  --color-text-secondary: #52617a;
+  --color-text-tertiary: #5c6b82;
 
   /* Border */
-  --color-border: #ddcec3;
-  --color-border-secondary: #eee3d9;
+  --color-border: #cfd8e6;
+  --color-border-secondary: #e3e9f2;
 
   /* Status */
   --color-success: #52c41a;
@@ -37,8 +38,7 @@
 
 html,
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    'Helvetica Neue', Arial, sans-serif;
+  font-family: system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   font-size: 14px;
   line-height: 1.5714;
   color: var(--color-text-primary);

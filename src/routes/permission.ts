@@ -1,48 +1,6 @@
 import type { RouteConfig, RouteMeta, UserInfo } from "@/types";
 
-type AccessPolicy = Pick<RouteMeta, "requiresAuth" | "roles" | "permissions">;
-
-export const permissions = {
-  pinProjectView: "pin:project:view",
-  pinProjectEdit: "pin:project:edit",
-  pinMemberView: "pin:member:view",
-  userView: "user:view",
-  userCreate: "user:create",
-  userEdit: "user:edit",
-  userDelete: "user:delete",
-  roleView: "role:view",
-  roleCreate: "role:create",
-  roleEdit: "role:edit",
-  roleDelete: "role:delete",
-  systemView: "system:view",
-  systemBasic: "system:basic",
-  systemSecurity: "system:security",
-  systemNotification: "system:notification",
-} as const;
-
-const adminRoles = ["admin"];
-
-export const accessPolicies = {
-  pinOverview: { permissions: [permissions.pinProjectView, permissions.pinMemberView], roles: adminRoles },
-  pinProjectView: { permissions: [permissions.pinProjectView], roles: adminRoles },
-  pinProjectEdit: { permissions: [permissions.pinProjectView, permissions.pinProjectEdit], roles: adminRoles },
-  pinMemberView: { permissions: [permissions.pinMemberView], roles: adminRoles },
-  userView: { permissions: [permissions.userView], roles: ["admin", "user"] },
-  userCreate: { permissions: [permissions.userCreate], roles: adminRoles },
-  userEdit: { permissions: [permissions.userEdit], roles: adminRoles },
-  userDelete: { permissions: [permissions.userDelete], roles: adminRoles },
-  roleView: { permissions: [permissions.roleView], roles: adminRoles },
-  roleCreate: { permissions: [permissions.roleCreate], roles: adminRoles },
-  roleEdit: { permissions: [permissions.roleEdit], roles: adminRoles },
-  roleDelete: { permissions: [permissions.roleDelete], roles: adminRoles },
-  systemView: { permissions: [permissions.systemView], roles: adminRoles },
-  systemBasic: { permissions: [permissions.systemBasic], roles: adminRoles },
-  systemSecurity: { permissions: [permissions.systemSecurity], roles: adminRoles },
-  systemNotification: {
-    permissions: [permissions.systemNotification],
-    roles: adminRoles,
-  },
-} satisfies Record<string, AccessPolicy>;
+export type AccessPolicy = Pick<RouteMeta, "requiresAuth" | "roles" | "permissions">;
 
 export function canAccess(
   user: UserInfo | null | undefined,

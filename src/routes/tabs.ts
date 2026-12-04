@@ -1,4 +1,4 @@
-import type { Path } from "react-router";
+import type { Params, Path } from "react-router";
 import type { RouteConfig, Tab } from "@/types";
 
 export function getRouteTabKey(location: Partial<Path>, route?: RouteConfig) {
@@ -11,10 +11,10 @@ export function getRouteTabKey(location: Partial<Path>, route?: RouteConfig) {
   return normalized ? `${pathname}?${normalized}` : pathname;
 }
 
-export function createRouteTab(location: Path, route: RouteConfig): Tab {
+export function createRouteTab(location: Path, route: RouteConfig, params: Params): Tab {
   return {
     key: getRouteTabKey(location, route),
-    title: route.meta?.title ?? route.name ?? route.path,
+    title: route.meta?.tabTitle?.(params) ?? route.meta?.title ?? route.name ?? route.path,
     path: location.pathname + location.search + location.hash,
     closable: route.meta?.closable !== false,
     cacheable: route.meta?.cacheable !== false,

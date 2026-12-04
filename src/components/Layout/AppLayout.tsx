@@ -4,18 +4,19 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   ReloadOutlined,
-  HomeOutlined,
+  AppstoreOutlined,
+  ExperimentOutlined,
 } from "@ant-design/icons";
 import { matchRoutes, useLocation, useOutlet } from "react-router";
 import { KeepAlive, useKeepAliveContext } from "keepalive-for-react";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
-import { pinAdminDemo } from "@/features/pin/runtime";
+import { appConfig, isDemo } from "@/config/app";
 import { KeepAliveContext } from "@/contexts/KeepAliveContext";
 import { useKeepAliveTabs } from "@/hooks/useKeepAliveTabs";
 import { useRouteCache } from "@/hooks/useRouteCache";
 import { ROUTE_TRANSITION_TYPE, useRouteNavigate } from "@/hooks/useRouteNavigate";
 import { createRouteTab } from "@/routes/tabs";
-import { HOME_TAB_PATH, useTabsStore } from "@/stores/tabsStore";
+import { useTabsStore } from "@/stores/tabsStore";
 import type { RouteConfig } from "@/types";
 import { AppHeader } from "./AppHeader";
 import { TabBar } from "./TabBar";
@@ -112,13 +113,13 @@ function AppLayout({ routes = emptyRoutes }: AppLayoutProps) {
     [routes, pathname],
   );
   const menuPath = matches?.[0]?.route.path;
-  const matchedRoute = matches?.at(-1)?.route;
+  const match = matches?.at(-1);
   const currentTab = useMemo(
     () =>
-      matchedRoute && !matchedRoute.meta?.hideInTabs
-        ? createRouteTab(location, matchedRoute)
+      match && !match.route.meta?.hideInTabs
+        ? createRouteTab(location, match.route, match.params)
         : undefined,
-    [location, matchedRoute],
+    [location, match],
   );
   const activeTabKey = currentTab?.key ?? "";
   const routeKey = currentTab?.key ?? pathname;
@@ -128,9 +129,9 @@ function AppLayout({ routes = emptyRoutes }: AppLayoutProps) {
   const { tabs, handleTabChange } = useKeepAliveTabs(currentTab, navigate);
 
   const breadcrumbItems = [
-    { title: pathname === HOME_TAB_PATH ? "运营概览" : "豆伴管理后台" },
+    { title: menuPath === appConfig.home.path ? appConfig.home.title : appConfig.name },
     ...(matches ?? [])
-      .filter(({ route }) => route.path !== HOME_TAB_PATH)
+      .filter(({ route }) => route.path !== appConfig.home.path)
       .map(({ route }) => ({ title: route.meta?.title ?? route.name ?? route.path })),
   ];
 
@@ -166,9 +167,9 @@ function AppLayout({ routes = emptyRoutes }: AppLayoutProps) {
           className={styles.sider}
           id="app-sidebar"
         >
-          <button type="button" className={styles.logo} onClick={() => navigate(HOME_TAB_PATH)} aria-label="豆伴运营概览">
-            <img src="/pin/brand.png" width={40} height={40} alt="" />
-            {!collapsed && <span><strong>豆伴</strong><small>管理后台</small></span>}
+          <button type="button" className={styles.logo} onClick={() => navigate(appConfig.home.path)} aria-label={appConfig.home.title}>
+            <span className={styles.logoMark} aria-hidden="true"><AppstoreOutlined /></span>
+            {!collapsed && <strong>{appConfig.name}</strong>}
           </button>
           <Menu
             mode="inline"
@@ -179,10 +180,12 @@ function AppLayout({ routes = emptyRoutes }: AppLayoutProps) {
             inlineCollapsed={collapsed}
             className={styles.menu}
           />
-          <div className={styles.workspace} aria-label={pinAdminDemo ? "演示环境" : "豆伴工作区"}>
-            <HomeOutlined className={styles.workspaceIcon} aria-hidden="true" />
-            {!collapsed && <span>{pinAdminDemo ? "演示环境" : "豆伴工作区"}</span>}
-          </div>
+          {isDemo && (
+            <div className={styles.workspace} aria-label="演示环境">
+              <ExperimentOutlined className={styles.workspaceIcon} aria-hidden="true" />
+              {!collapsed && <span>演示环境</span>}
+            </div>
+          )}
         </Sider>
         <Layout
           className={`${styles.mainLayout} ${collapsed ? styles.mainLayoutCollapsed : ""}`}
@@ -191,6 +194,7 @@ function AppLayout({ routes = emptyRoutes }: AppLayoutProps) {
             breadcrumbItems={breadcrumbItems}
             tabMenuItems={tabMenuItems}
             onOpenTab={handleOpenTab}
+            settingsRoute={routes.find(({ path }) => path === appConfig.settingsPath)}
           />
           <div className={styles.tabBarWrapper}>
             <TabBar

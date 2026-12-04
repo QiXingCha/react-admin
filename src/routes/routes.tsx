@@ -2,21 +2,16 @@
 import { lazy } from "react";
 import {
   AppstoreOutlined,
-  BgColorsOutlined,
-  IdcardOutlined,
-  PictureOutlined,
   UserSwitchOutlined,
   TeamOutlined,
   SettingOutlined,
 } from "@ant-design/icons";
 import type { RouteConfig } from "@/types";
 import AppLayout from "@/components/Layout/AppLayout";
-import { accessPolicies } from "./permission";
+import { accessPolicies } from "@/config/access";
+import { appConfig } from "@/config/app";
 
 const Dashboard = lazy(() => import("../pages/Dashboard"));
-const PinProjects = lazy(() => import("../pages/PinProjects"));
-const PinMembers = lazy(() => import("../pages/PinMembers"));
-const PinColors = lazy(() => import("../pages/PinColors"));
 const UserList = lazy(() => import("../pages/UserList"));
 const UserDetail = lazy(() => import("../pages/UserDetail"));
 const RoleList = lazy(() => import("../pages/RoleList"));
@@ -36,43 +31,30 @@ export const appRoutes: RouteConfig[] = [
     path: "/",
     name: "AppLayout",
     component: AppLayout,
-    meta: { title: "豆伴管理后台" },
+    meta: { title: appConfig.name },
     children: [
       {
-        path: "/dashboard",
+        path: appConfig.home.path,
         name: "Dashboard",
         component: Dashboard,
-        meta: { title: "运营概览", icon: <AppstoreOutlined />, closable: false, menuGroup: "运营管理" },
-      },
-      {
-        path: "/projects",
-        name: "PinProjects",
-        component: PinProjects,
-        meta: { title: "作品库", icon: <PictureOutlined />, menuGroup: "运营管理", ...accessPolicies.pinProjectView },
-      },
-      {
-        path: "/members",
-        name: "PinMembers",
-        component: PinMembers,
-        meta: { title: "豆伴用户", icon: <IdcardOutlined />, menuGroup: "运营管理", ...accessPolicies.pinMemberView },
-      },
-      {
-        path: "/colors",
-        name: "PinColors",
-        component: PinColors,
-        meta: { title: "MARD 色卡", icon: <BgColorsOutlined />, menuGroup: "运营管理" },
+        meta: { title: appConfig.home.title, icon: <AppstoreOutlined />, closable: false },
       },
       {
         path: "/users",
         name: "UserManagement",
         component: UserList,
-        meta: { title: "后台账号", icon: <UserSwitchOutlined />, menuGroup: "系统管理", ...accessPolicies.userView },
+        meta: { title: "用户管理", icon: <UserSwitchOutlined />, menuGroup: "系统管理", ...accessPolicies.userView },
       },
       {
         path: "/user/:id",
         name: "UserDetail",
         component: UserDetail,
-        meta: { title: "用户详情", hideInMenu: true, ...accessPolicies.userView },
+        meta: {
+          title: "用户详情",
+          tabTitle: ({ id }) => `用户 #${id}`,
+          hideInMenu: true,
+          ...accessPolicies.userView,
+        },
       },
       {
         path: "/roles",
@@ -81,7 +63,7 @@ export const appRoutes: RouteConfig[] = [
         meta: { title: "角色管理", icon: <TeamOutlined />, menuGroup: "系统管理", ...accessPolicies.roleView },
       },
       {
-        path: "/settings",
+        path: appConfig.settingsPath,
         name: "SystemSettings",
         component: SystemSettings,
         meta: { title: "系统设置", icon: <SettingOutlined />, menuGroup: "系统管理", ...accessPolicies.systemView },

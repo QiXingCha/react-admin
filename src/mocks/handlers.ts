@@ -1,9 +1,12 @@
 import { http, HttpResponse } from "msw";
+import type { Settings } from "@/api/settings";
+import { appConfig } from "@/config/app";
 import type { UserDetailData } from "@/api/user";
-import { accessPolicies, canAccess, permissions } from "@/routes/permission";
-import { pinEndpoints } from "@/features/pin/runtime";
-import { getProjectStatus, pinPageSize } from "@/features/pin/model";
-import { getPinOverview, listPinMembers, listPinProjects, updatePinProjectName } from "./pinData";
+import { authEndpoints } from "@/api/auth";
+import { accessPolicies, permissions } from "@/config/access";
+import { canAccess } from "@/routes/permission";
+
+let settings: Settings = { siteName: appConfig.name, contactEmail: "admin@example.com" };
 
 const mockUsers: UserDetailData[] = [
   {
@@ -46,14 +49,8 @@ function canReadUser(user: UserDetailData, id: string) {
   return user.roles.includes("admin") || user.id === id;
 }
 
-function paginate<T>(items: T[], params: URLSearchParams) {
-  const page = Math.max(1, Number(params.get("page")) || 1);
-  const start = (page - 1) * pinPageSize;
-  return { items: items.slice(start, start + pinPageSize), total: items.length };
-}
-
 export const handlers = [
-  http.post(pinEndpoints.login, async ({ request }) => {
+  http.post(authEndpoints.login, async ({ request }) => {
     const body = await request.json() as { username: string; password: string };
     const user = mockUsers.find((entry) => entry.username === body.username);
 
@@ -65,74 +62,10 @@ export const handlers = [
     });
   }),
 
-  http.get(pinEndpoints.me, ({ request }) => {
+  http.get(authEndpoints.me, ({ request }) => {
     const auth = authorize(request);
     if ("response" in auth) return auth.response;
     return HttpResponse.json({ success: true, data: auth.user });
-  }),
-
-  http.get(pinEndpoints.overview, ({ request }) => {
-    const auth = authorize(request, accessPolicies.pinOverview);
-    if ("response" in auth) return auth.response;
-    return HttpResponse.json({ success: true, data: getPinOverview() });
-  }),
-
-  http.get(pinEndpoints.projects, ({ request }) => {
-    const auth = authorize(request, accessPolicies.pinProjectView);
-    if ("response" in auth) return auth.response;
-    const params = new URL(request.url).searchParams;
-    const keyword = params.get("q")?.toLowerCase() ?? "";
-    const owner = params.get("owner");
-    const status = params.get("status");
-    const brand = params.get("brand");
-    const items = listPinProjects().filter((project) =>
-      (!owner || project.ownerId === owner) &&
-      (!status || getProjectStatus(project) === status) &&
-      (!brand || project.brand === brand) &&
-      [project.name, project.ownerName].some((text) => text.toLowerCase().includes(keyword)),
-    );
-    return HttpResponse.json({ success: true, data: paginate(items, params) });
-  }),
-
-  http.get(pinEndpoints.members, ({ request }) => {
-    const auth = authorize(request, accessPolicies.pinMemberView);
-    if ("response" in auth) return auth.response;
-    const params = new URL(request.url).searchParams;
-    const keyword = params.get("q")?.toLowerCase() ?? "";
-    const items = listPinMembers().filter((member) =>
-      [member.username, member.id].some((text) => text.toLowerCase().includes(keyword)),
-    );
-    const sort = params.get("sort");
-    if (sort === "projects" || sort === "colors") {
-      const field = sort === "projects" ? "projectCount" : "ownedColorCount";
-      const direction = params.get("direction") === "asc" ? 1 : -1;
-      items.sort((a, b) => direction * (a[field] - b[field]));
-    }
-    return HttpResponse.json({ success: true, data: paginate(items, params) });
-  }),
-
-  http.get(pinEndpoints.projectDetail, ({ request }) => {
-    const auth = authorize(request, accessPolicies.pinProjectView);
-    if ("response" in auth) return auth.response;
-    const params = new URL(request.url).searchParams;
-    const project = listPinProjects().find(({ id, ownerId }) =>
-      id === params.get("id") && ownerId === params.get("ownerId"),
-    );
-    if (!project) return fail(404, "作品不存在");
-    return HttpResponse.json({ success: true, data: project });
-  }),
-
-  http.put(pinEndpoints.projectName, async ({ request }) => {
-    const auth = authorize(request, accessPolicies.pinProjectEdit);
-    if ("response" in auth) return auth.response;
-    const body = await request.json().catch(() => null) as Partial<Record<"ownerId" | "id" | "name", unknown>> | null;
-    const { ownerId, id, name: rawName } = body ?? {};
-    if (typeof ownerId !== "string" || typeof id !== "string") return fail(400, "作品 ID 无效");
-    const name = typeof rawName === "string" ? rawName.trim() : "";
-    if (!name || name.length > 100) return fail(400, "作品名称须为 1 至 100 个字符");
-    const project = updatePinProjectName(ownerId, id, name);
-    if (!project) return fail(404, "作品不存在");
-    return HttpResponse.json({ success: true, data: project });
   }),
 
   http.get("/api/users", ({ request }) => {
@@ -177,13 +110,20 @@ export const handlers = [
     if ("response" in auth) return auth.response;
     return HttpResponse.json({
       success: true,
-      data: { siteName: "React 管理后台", logo: "/logo.svg", theme: "light" },
+      data: settings,
     });
   }),
 
   http.put("/api/settings", async ({ request }) => {
     const auth = authorize(request, accessPolicies.systemBasic);
     if ("response" in auth) return auth.response;
-    return HttpResponse.json({ success: true, data: await request.json() });
+    const body = await request.json().catch(() => null) as Partial<Settings> | null;
+    const siteName = typeof body?.siteName === "string" ? body.siteName.trim() : "";
+    const contactEmail = typeof body?.contactEmail === "string" ? body.contactEmail.trim() : "";
+    if (!siteName || siteName.length > 60 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+      return fail(400, "请输入有效的系统名称和联系邮箱");
+    }
+    settings = { siteName, contactEmail };
+    return HttpResponse.json({ success: true, data: settings });
   }),
 ];

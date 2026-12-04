@@ -1,6 +1,7 @@
-import { pinEndpoints } from "@/features/pin/runtime";
 import { api } from "@/utils/api";
 import type { UserInfo } from "@/types";
+
+export const authEndpoints = { login: "/api/login", me: "/api/me" };
 
 export interface LoginParams {
   username: string;
@@ -22,7 +23,7 @@ function isUserInfo(value: unknown): value is UserInfo {
 }
 
 export async function login(params: LoginParams): Promise<LoginResponse> {
-  const response = await api.post<LoginResponse>(pinEndpoints.login, params, { anonymous: true });
+  const response = await api.post<LoginResponse>(authEndpoints.login, params, { anonymous: true });
   if (!response.success) {
     throw new Error(response.error ?? "登录失败");
   }
@@ -34,7 +35,7 @@ export async function login(params: LoginParams): Promise<LoginResponse> {
 }
 
 export async function getCurrentUser(): Promise<UserInfo> {
-  const response = await api.get<UserInfo>(pinEndpoints.me);
+  const response = await api.get<UserInfo>(authEndpoints.me);
   if (!response.success || !isUserInfo(response.data)) {
     throw new Error(response.error ?? "当前用户信息无效");
   }

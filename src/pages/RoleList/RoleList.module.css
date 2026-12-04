@@ -17,12 +17,6 @@
   margin: 0 0 4px 0;
 }
 
-.subtitle {
-  font-size: 14px;
-  color: var(--color-text-tertiary);
-  margin: 0;
-}
-
 .tableCard {
   border-radius: 8px;
 }

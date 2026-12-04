@@ -1,9 +1,9 @@
 import { create } from "zustand";
-import { pinAdminDemo } from "@/features/pin/runtime";
+import { appConfig, isDemo } from "@/config/app";
 import type { UserInfo } from "@/types";
 import { useTabsStore } from "./tabsStore";
 
-const STORAGE_KEY = pinAdminDemo ? "pin-admin:demo:auth" : "pin-admin:auth";
+const STORAGE_KEY = `${appConfig.storageNamespace}:${isDemo ? "demo:" : ""}auth`;
 
 interface StoredAuth {
   token: string;

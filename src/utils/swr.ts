@@ -23,7 +23,6 @@ export async function fetcher<TData>(
   const method = (options?.axios?.method?.toLowerCase() ?? "get") as Method;
 
   const response = await api[method]<TData>(url, options?.axios?.data);
-  console.log("response", response);
   if (!response.success) {
     throw new Error(response.error ?? "请求失败");
   }

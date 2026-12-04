@@ -34,27 +34,21 @@
     flex-shrink: 0;
 }
 
-.logo img {
-    flex: 0 0 auto;
-    border-radius: 10px;
-}
-
-.logo strong,
-.logo small {
-    display: block;
-    white-space: nowrap;
+.logoMark {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--color-primary);
+    color: #fff;
+    font-size: 19px;
 }
 
 .logo strong {
     color: var(--color-text-primary);
-    font-size: 19px;
-    line-height: 1.2;
-}
-
-.logo small {
-    margin-top: 3px;
-    color: var(--color-text-secondary);
-    font-size: 11px;
+    font-size: 16px;
+    white-space: nowrap;
 }
 
 .sider:global(.ant-layout-sider-collapsed) .logo {
@@ -94,7 +88,7 @@
     gap: 9px;
     white-space: nowrap;
     border-radius: 9px;
-    background: #faf2ea;
+    background: var(--color-bg-layout);
     color: var(--color-text-secondary);
     font-size: 12px;
 }
@@ -184,7 +178,7 @@
     }
 
     .sider:not(:global(.ant-layout-sider-collapsed)) {
-        box-shadow: 12px 0 36px #3e2a2024;
+        box-shadow: 12px 0 36px #17243b24;
         z-index: 101;
     }
 

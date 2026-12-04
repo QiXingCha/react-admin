@@ -4,7 +4,6 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 import { useAuthStore } from "@/stores/authStore";
-import { pinAdminRoot } from "@/features/pin/runtime";
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -68,32 +67,11 @@ const statusMessages: Partial<Record<number, string>> = {
   503: "服务暂时不可用",
 };
 
-const pinBusinessStatuses: Partial<Record<number, number>> = {
-  1001: 400,
-  1002: 401,
-  1003: 403,
-  1004: 404,
-  1006: 429,
-  1500: 500,
-  2002: 401,
-  2003: 401,
-  2004: 401,
-  3001: 404,
-};
-
 instance.interceptors.response.use(
   (response) => {
     document.dispatchEvent(new CustomEvent("api:request-end"));
     if (import.meta.env.DEV) {
       console.debug(`[API] ← ${response.config.url} ${response.status}`);
-    }
-    if (response.config.url?.startsWith(`${pinAdminRoot}/`) && response.data?.success === false) {
-      const { code, message, error } = response.data as ApiResponse<unknown>;
-      const status = code === undefined ? undefined : pinBusinessStatuses[code];
-      const sessionId = requestSessions.get(response.config);
-      if (status === 401 && sessionId !== undefined) useAuthStore.getState().expireSession(sessionId);
-      const description = Array.isArray(message) ? message.join("、") : message;
-      throw new ApiRequestError(description || error || "请求失败", status);
     }
     return response;
   },

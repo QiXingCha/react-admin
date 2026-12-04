@@ -1,9 +1,6 @@
 import { create } from "zustand";
+import { appConfig } from "@/config/app";
 import type { Tab, TabContextActions, TabContextState } from "@/types";
-
-export const HOME_TAB_PATH = "/dashboard";
-const MAX_OPEN_TABS = 20;
-const MAX_CACHED_TABS = 8;
 
 interface TabItem extends Tab {
   lastTime: number;
@@ -17,18 +14,19 @@ interface TabsState extends TabContextState {
 export type TabsStore = TabsState & TabContextActions;
 
 function createInitialState(): TabsState {
+  const { path, title } = appConfig.home;
   return {
     tabs: [
       {
-        key: HOME_TAB_PATH,
-        title: "运营概览",
-        path: HOME_TAB_PATH,
+        key: path,
+        title,
+        path,
         closable: false,
         lastTime: Date.now(),
       },
     ],
-    activeTabKey: HOME_TAB_PATH,
-    cachedKeys: [HOME_TAB_PATH],
+    activeTabKey: path,
+    cachedKeys: [path],
   };
 }
 
@@ -51,7 +49,7 @@ function retainTab(cachedKeys: string[], tabs: TabItem[], tab: TabItem) {
   if (cachedKeys.at(-1) === tab.key) return cachedKeys;
 
   const nextKeys = cachedKeys.filter((key) => key !== tab.key);
-  if (nextKeys.length >= MAX_CACHED_TABS) {
+  if (nextKeys.length >= appConfig.maxCachedTabs) {
     const victim = nextKeys.findIndex((key) =>
       tabs.some((entry) => entry.key === key && entry.closable !== false),
     );
@@ -65,7 +63,7 @@ function visitTab(state: TabsState, tab: Tab): TabsState {
   const existing = state.tabs.find((entry) => entry.key === tab.key);
   let { tabs, cachedKeys } = state;
 
-  if (!existing && tabs.length >= MAX_OPEN_TABS) {
+  if (!existing && tabs.length >= appConfig.maxOpenTabs) {
     const victim = getOldestClosableTab(tabs);
     if (!victim) return { ...state, activeTabKey: tab.key };
     tabs = tabs.filter((entry) => entry.key !== victim.key);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Dropdown, type MenuProps } from "antd";
 import { BorderOutlined, CloseOutlined, SwapOutlined } from "@ant-design/icons";
-import { HOME_TAB_PATH } from "@/stores/tabsStore";
+import { appConfig } from "@/config/app";
 import type { Tab } from "@/types";
 import styles from "./TabBar.module.css";
 
@@ -43,7 +43,7 @@ export function TabBar({ tabs, activeTabKey, onTabChange, onTabsClose }: TabBarP
       case "closeAll":
         onTabsClose(
           tabs.map(({ key }) => key),
-          tabs.find(({ key }) => key === HOME_TAB_PATH)?.path ?? HOME_TAB_PATH,
+          tabs.find(({ key }) => key === appConfig.home.path)?.path ?? appConfig.home.path,
         );
         break;
     }
